@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Atletica AMA — Accessi</title>
+<meta name="theme-color" content="#0b3d91">
+<style>
+  :root{--blu:#0b3d91;--blu2:#1565d8;--azzurro:#e8f1fd;--testo:#14213d;--grigio:#5b6b82;--verde:#0a7d4f}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:linear-gradient(180deg,#0b3d91 0,#0b3d91 190px,#f2f6fc 190px);color:var(--testo)}
+  main{max-width:560px;margin:0 auto;padding:22px 16px 40px}
+  header{color:#fff;text-align:center;padding:6px 0 20px}
+  header .logo{font-size:44px;line-height:1}
+  header h1{margin:8px 0 4px;font-size:27px;letter-spacing:.2px}
+  header p{margin:0;opacity:.88;font-size:15px}
+  .card{background:#fff;border-radius:20px;padding:20px 18px;box-shadow:0 10px 28px rgba(11,61,145,.16);margin-bottom:16px}
+  .entra{display:block;text-align:center;background:var(--verde);color:#fff;text-decoration:none;font-size:21px;font-weight:800;padding:18px;border-radius:16px}
+  .entra:active{transform:scale(.985)}
+  .nota{font-size:13px;color:var(--grigio);text-align:center;margin:12px 4px 0;line-height:1.45}
+  .numeri{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;text-align:center}
+  .numeri .box{background:var(--azzurro);border-radius:16px;padding:14px 4px}
+  .numeri .valore{font-size:30px;font-weight:800;color:var(--blu);line-height:1.1}
+  .numeri .etichetta{font-size:12.5px;color:var(--grigio);font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+  .mese{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .mese h2{margin:0;font-size:19px;text-transform:capitalize}
+  .mese button{border:0;background:var(--azzurro);color:var(--blu);width:42px;height:42px;border-radius:50%;font-size:20px;font-weight:800;cursor:pointer}
+  .mese button:disabled{opacity:.35}
+  .giorni,.calendario{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+  .giorni div{text-align:center;font-size:12px;font-weight:800;color:var(--grigio);padding:2px 0}
+  .cella{aspect-ratio:.82;border-radius:12px;background:#f4f7fb;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+  .cella .d{font-size:13px;color:var(--grigio);font-weight:700}
+  .cella .n{font-size:17px;font-weight:800;color:var(--blu)}
+  .cella.vuota{background:transparent}
+  .cella.oggi{outline:2.5px solid var(--verde);outline-offset:-2.5px}
+  .cella.pochi{background:#dcebfd}.cella.medi{background:#a9ccf7}.cella.tanti{background:#5b97e8}
+  .cella.tanti .d,.cella.tanti .n{color:#fff}
+  .stato{text-align:center;color:var(--grigio);font-size:14px;min-height:20px}
+  footer{text-align:center;color:var(--grigio);font-size:12.5px;line-height:1.5;padding:0 10px}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="logo">🏃‍♀️</div>
+    <h1>Atletica AMA Civitanova</h1>
+    <p>Risultati, record e podio</p>
+  </header>
+
+  <section class="card">
+    <a class="entra" id="entra" href="https://script.google.com/macros/s/AKfycbwLKAIZ44Qd1fXaN6pNAgxUhmqvPw5LNf3YvZdZV0dHp2F93yWVsi_555CUUafULvyD/exec">Entra nell'app →</a>
+    <p class="nota">Tocca il pulsante per aprire Atletica ama tutti.<br>Ogni ingresso da questa pagina viene contato una sola volta.</p>
+  </section>
+
+  <section class="card">
+    <div class="numeri">
+      <div class="box"><div class="valore" id="oggi">–</div><div class="etichetta">Oggi</div></div>
+      <div class="box"><div class="valore" id="settimana">–</div><div class="etichetta">7 giorni</div></div>
+      <div class="box"><div class="valore" id="meseTot">–</div><div class="etichetta">Mese</div></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="mese">
+      <button id="prec" aria-label="Mese precedente">‹</button>
+      <h2 id="titoloMese"></h2>
+      <button id="succ" aria-label="Mese successivo">›</button>
+    </div>
+    <div class="giorni"><div>Lun</div><div>Mar</div><div>Mer</div><div>Gio</div><div>Ven</div><div>Sab</div><div>Dom</div></div>
+    <div class="calendario" id="calendario"></div>
+    <p class="stato" id="stato">Carico gli accessi…</p>
+  </section>
+
+  <footer>Conteggio anonimo: nessun nome, nessun dato personale.<br>Vengono contati solo gli ingressi da questa pagina.</footer>
+</main>
+
+<script>
+const API = "https://abacus.jasoncameron.dev";
+const NS = "atletica-ama-civitanova-rundario";
+const oggi = new Date();
+let vista = new Date(oggi.getFullYear(), oggi.getMonth(), 1);
+const cache = {};
+
+const chiave = d => d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+
+async function leggi(d) {
+  const k = chiave(d);
+  if (k in cache) return cache[k];
+  try {
+    const r = await fetch(API + "/get/" + NS + "/" + k, {cache:"no-store"});
+    cache[k] = r.ok ? (await r.json()).value || 0 : 0;
+  } catch(e) { cache[k] = 0; }
+  return cache[k];
+}
+
+async function caricaMese() {
+  const anno = vista.getFullYear(), mese = vista.getMonth();
+  document.getElementById("titoloMese").textContent =
+    vista.toLocaleDateString("it-IT",{month:"long",year:"numeric"});
+  document.getElementById("succ").disabled =
+    anno === oggi.getFullYear() && mese === oggi.getMonth();
+
+  const primo = new Date(anno, mese, 1);
+  const giorniMese = new Date(anno, mese+1, 0).getDate();
+  const offset = (primo.getDay() + 6) % 7;
+  const cal = document.getElementById("calendario");
+  cal.innerHTML = "";
+  for (let i=0;i<offset;i++) cal.innerHTML += '<div class="cella vuota"></div>';
+
+  let totale = 0;
+  for (let g=1; g<=giorniMese; g++) {
+    const d = new Date(anno, mese, g);
+    const futuro = d > oggi;
+    const n = futuro ? null : await leggi(d);
+    if (n) totale += n;
+    const classe = n >= 20 ? "tanti" : n >= 10 ? "medi" : n >= 1 ? "pochi" : "";
+    const isOggi = chiave(d) === chiave(oggi) ? " oggi" : "";
+    cal.innerHTML += '<div class="cella ' + classe + isOggi + '"><span class="d">' + g +
+      '</span><span class="n">' + (futuro ? "·" : n) + "</span></div>";
+    if (g % 10 === 0) await new Promise(r => setTimeout(r, 350)); // rispetto del limite API
+  }
+  document.getElementById("stato").textContent = "Totale del mese: " + totale + " accessi";
+  if (anno === oggi.getFullYear() && mese === oggi.getMonth())
+    document.getElementById("meseTot").textContent = totale;
+}
+
+async function riepilogo() {
+  document.getElementById("oggi").textContent = await leggi(oggi);
+  let s = 0;
+  for (let i=0;i<7;i++) {
+    const d = new Date(oggi); d.setDate(oggi.getDate()-i);
+    s += await leggi(d);
+  }
+  document.getElementById("settimana").textContent = s;
+}
+
+document.getElementById("prec").onclick = () => { vista.setMonth(vista.getMonth()-1); caricaMese(); };
+document.getElementById("succ").onclick = () => { vista.setMonth(vista.getMonth()+1); caricaMese(); };
+
+document.getElementById("entra").addEventListener("click", function(e) {
+  e.preventDefault();
+  const url = this.href;
+  const k = "ama-contato-" + chiave(oggi);
+  const vai = () => { location.href = url; };
+  if (sessionStorage.getItem(k)) { vai(); return; }
+  sessionStorage.setItem(k, "1");
+  fetch(API + "/hit/" + NS + "/" + chiave(oggi), {cache:"no-store", keepalive:true})
+    .catch(()=>{}).finally(vai);
+  setTimeout(vai, 1200); // non bloccare mai l'ingresso
+});
+
+riepilogo().then(caricaMese);
+</script>
+</body>
+</html>
