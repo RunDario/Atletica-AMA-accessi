@@ -49,7 +49,7 @@
 
   <section class="card">
     <a class="entra" id="entra" href="https://script.google.com/macros/s/AKfycbwLKAIZ44Qd1fXaN6pNAgxUhmqvPw5LNf3YvZdZV0dHp2F93yWVsi_555CUUafULvyD/exec">Entra nell'app →</a>
-    <p class="nota">Tocca il pulsante per aprire Atletica ama tutti.<br>Ogni ingresso da questa pagina viene contato una sola volta.</p>
+    <p class="nota">Tocca il pulsante per aprire Atletica ama tutti.<br>L'accesso viene contato all'apertura di questa pagina, una volta al giorno per dispositivo.</p>
   </section>
 
   <section class="card">
@@ -107,18 +107,22 @@ async function caricaMese() {
   cal.innerHTML = "";
   for (let i=0;i<offset;i++) cal.innerHTML += '<div class="cella vuota"></div>';
 
+  const valori = await Promise.all(
+    Array.from({length: giorniMese}, (_, i) => {
+      const d = new Date(anno, mese, i + 1);
+      return d > oggi ? Promise.resolve(null) : leggi(d);
+    })
+  );
   let totale = 0;
-  for (let g=1; g<=giorniMese; g++) {
+  valori.forEach((n, i) => {
+    const g = i + 1;
     const d = new Date(anno, mese, g);
-    const futuro = d > oggi;
-    const n = futuro ? null : await leggi(d);
     if (n) totale += n;
     const classe = n >= 20 ? "tanti" : n >= 10 ? "medi" : n >= 1 ? "pochi" : "";
     const isOggi = chiave(d) === chiave(oggi) ? " oggi" : "";
     cal.innerHTML += '<div class="cella ' + classe + isOggi + '"><span class="d">' + g +
-      '</span><span class="n">' + (futuro ? "·" : n) + "</span></div>";
-    if (g % 10 === 0) await new Promise(r => setTimeout(r, 350)); // rispetto del limite API
-  }
+      '</span><span class="n">' + (n === null ? "·" : n) + "</span></div>";
+  });
   document.getElementById("stato").textContent = "Totale del mese: " + totale + " accessi";
   if (anno === oggi.getFullYear() && mese === oggi.getMonth())
     document.getElementById("meseTot").textContent = totale;
@@ -137,19 +141,21 @@ async function riepilogo() {
 document.getElementById("prec").onclick = () => { vista.setMonth(vista.getMonth()-1); caricaMese(); };
 document.getElementById("succ").onclick = () => { vista.setMonth(vista.getMonth()+1); caricaMese(); };
 
-document.getElementById("entra").addEventListener("click", function(e) {
-  e.preventDefault();
-  const url = this.href;
+async function contaAccesso() {
   const k = "ama-contato-" + chiave(oggi);
-  const vai = () => { location.href = url; };
-  if (sessionStorage.getItem(k)) { vai(); return; }
-  sessionStorage.setItem(k, "1");
-  fetch(API + "/hit/" + NS + "/" + chiave(oggi), {cache:"no-store", keepalive:true})
-    .catch(()=>{}).finally(vai);
-  setTimeout(vai, 1200); // non bloccare mai l'ingresso
-});
+  let giaContato = false;
+  try { giaContato = !!localStorage.getItem(k); } catch(e) {}
+  if (giaContato) return;
+  try {
+    const r = await fetch(API + "/hit/" + NS + "/" + chiave(oggi), {cache:"no-store"});
+    if (r.ok) {
+      cache[chiave(oggi)] = (await r.json()).value || 0;
+      try { localStorage.setItem(k, "1"); } catch(e) {}
+    }
+  } catch(e) {}
+}
 
-riepilogo().then(caricaMese);
+contaAccesso().then(riepilogo).then(caricaMese);
 </script>
 </body>
 </html>
