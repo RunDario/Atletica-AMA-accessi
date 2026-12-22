@@ -72,64 +72,106 @@
   #arCalPanel input[type=range]{height:30px;margin:2px 0 4px}
   #arCalToggle{margin-left:auto}
 
-  /* --- Street View + Luna --- */
+  /* --- Street View + Luna (minimale) --- */
   #sv{position:fixed;inset:0;background:#000;z-index:9998;display:none;overflow:hidden}
   #sv.on{display:block}
   #svFrame{position:absolute;inset:0;width:100%;height:100%;border:0}
-  #svTop{position:absolute;top:0;left:0;right:0;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;
-    background:linear-gradient(rgba(0,0,0,.7),transparent);color:#fff;display:flex;gap:8px;align-items:center;flex-wrap:wrap;z-index:5}
-  #svTop .sp{flex:1}
-  #svClose{background:#b91c1c;color:#fff;border:none;font-weight:800}
-  #svBadge{display:none;position:absolute;top:76px;left:50%;transform:translateX(-50%);z-index:8;
-    background:var(--ok);color:#04150a;font-weight:900;font-size:1.25rem;border-radius:12px;padding:10px 16px;text-align:center}
+  #svTop{position:absolute;top:0;left:0;right:0;z-index:9;display:flex;align-items:center;gap:10px;
+    padding:calc(6px + env(safe-area-inset-top)) 10px 6px;color:#fff;
+    background:linear-gradient(rgba(0,0,0,.65),rgba(0,0,0,0));text-shadow:0 1px 4px #000;pointer-events:none}
+  #svTop>*{pointer-events:auto}
+  #svDate{font-size:.95rem;font-weight:700;white-space:nowrap}
+  #svClock{flex:1;text-align:center;font-size:1.7rem;font-weight:900;line-height:1}
+  #svClose{background:#b91c1c;color:#fff;border:none;font-weight:800;padding:8px 12px;border-radius:10px}
+  #svBadge{display:none;position:absolute;top:calc(54px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:8;
+    background:var(--ok);color:#04150a;font-weight:900;font-size:.95rem;border-radius:999px;padding:5px 14px;letter-spacing:.04em}
   #svBadge.on{display:block;animation:pulse 1.2s infinite alternate}
-  #svCross{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);z-index:3;pointer-events:none;
-    color:rgba(255,255,255,.9);font-size:2rem;font-weight:300;text-shadow:0 1px 4px #000,0 0 8px #000}
-  #svOff{display:none;position:absolute;top:118px;left:50%;transform:translateX(-50%);z-index:8;width:max-content;max-width:92vw;
-    background:#b45309;color:#fff;font-weight:900;font-size:1.05rem;border-radius:12px;padding:10px 14px;text-align:center;
-    box-shadow:0 4px 18px rgba(0,0,0,.6)}
-  #svOff.on{display:block}
-  #svMoon{position:absolute;transform:translate(-50%,-50%);text-align:center;pointer-events:none;z-index:7;width:210px;
-    color:#fff;text-shadow:0 1px 4px #000,0 0 8px #000}
-  #svMoon .ico{font-size:4.5rem;line-height:1;display:block;
-    filter:drop-shadow(0 0 18px rgba(250,204,21,1)) drop-shadow(0 0 42px rgba(250,204,21,.85))}
-  #svMoon .lab{font-size:1rem;font-weight:800;background:rgba(0,0,0,.78);border:2px solid rgba(250,204,21,.9);
-    border-radius:10px;padding:5px 9px;display:inline-block;margin-top:4px}
-  #svMoon.edge .ico{opacity:1;font-size:4.5rem;animation:pulse 1s infinite alternate}
-  #svSun{position:absolute;transform:translate(-50%,-50%);text-align:center;pointer-events:none;z-index:7;width:190px;
-    color:#fff;text-shadow:0 1px 4px #000,0 0 8px #000}
-  #svSun .ico{font-size:3.6rem;line-height:1;display:block;
-    filter:drop-shadow(0 0 16px rgba(249,115,22,1)) drop-shadow(0 0 36px rgba(249,115,22,.85))}
-  #svSun .lab{font-size:.95rem;font-weight:800;background:rgba(0,0,0,.78);border:2px solid rgba(249,115,22,.95);
-    border-radius:10px;padding:4px 8px;display:inline-block;margin-top:3px}
-  #svSun.edge .ico{animation:pulse 1s infinite alternate}
-  #arSun .ico{filter:drop-shadow(0 0 12px rgba(249,115,22,1))}
-  #svSubMark{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);z-index:3;pointer-events:none;
-    color:#fff;text-shadow:0 1px 4px #000;font-size:1.5rem;text-align:center}
-  #svBottom{position:absolute;left:0;right:0;bottom:0;z-index:5;color:#fff;
-    padding:8px 14px calc(10px + env(safe-area-inset-bottom));
-    background:linear-gradient(transparent,rgba(0,0,0,.88) 30%)}
-  #svBottom label{color:#dbe4ff}
-  #svTime{height:64px}
-  #svTime::-webkit-slider-thumb{width:44px;height:44px}
-  #svClock{font-size:1.9rem;font-weight:900}
-  #svInfo{font-weight:700}
-  .svBtns{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}
-  #svHeading{height:40px}
+  #svCross{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);z-index:3;pointer-events:none;
+    color:rgba(255,255,255,.75);font-size:1.4rem;font-weight:300;text-shadow:0 1px 4px #000}
+  #svMoon,#svSun{position:absolute;transform:translate(-50%,-50%);text-align:center;pointer-events:none;z-index:7;
+    color:#fff;text-shadow:0 1px 4px #000}
+  #svMoon .ico{font-size:3.2rem;line-height:1;display:block;
+    filter:drop-shadow(0 0 14px rgba(250,204,21,.95))}
+  #svSun .ico{font-size:2.7rem;line-height:1;display:block;
+    filter:drop-shadow(0 0 12px rgba(249,115,22,.95))}
+  #svMoon .lab,#svSun .lab{font-size:.8rem;font-weight:800;background:rgba(0,0,0,.65);
+    border-radius:999px;padding:2px 8px;display:inline-block;margin-top:2px}
+  .svChip{display:none;position:absolute;top:46%;transform:translateY(-50%);z-index:8;pointer-events:none;
+    background:rgba(0,0,0,.7);color:#fff;font-size:1.15rem;font-weight:800;border-radius:999px;padding:6px 10px}
+  .svChip.on{display:block}
+  .svChip.left{left:8px}.svChip.right{right:8px}
+  .svChip.top{top:calc(92px + env(safe-area-inset-top));left:50%;right:auto;transform:translateX(-50%)}
+  #svSubMark{position:absolute;top:46%;transform:translate(-50%,-50%);z-index:3;pointer-events:none;
+    font-size:1.3rem;text-shadow:0 1px 4px #000}
+  #svBottom{position:absolute;left:0;right:0;bottom:0;z-index:9;display:flex;align-items:center;gap:8px;
+    padding:6px 10px calc(8px + env(safe-area-inset-bottom));
+    background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.75))}
+  #svBottom button{flex:0 0 auto;padding:10px 12px;border-radius:10px;font-size:1.05rem}
+  #svTime{flex:1;min-width:0;height:44px;margin:0}
+  #svTime::-webkit-slider-thumb{width:36px;height:36px}
+  #mapLegend{max-width:860px;margin:6px auto 0;padding:0 14px;font-size:.85rem;color:#cdd8ff}
+  #simRow{display:flex;align-items:center;gap:10px;background:#1e2a4a;border:2px solid #e879f9;border-radius:12px;padding:12px;margin-bottom:10px;cursor:pointer;font-size:1.1rem;font-weight:700}
+  #simToggle{width:28px;height:28px;flex:none;accent-color:#e879f9}
+  #mapWrap{position:relative}
+  #modeRow{display:flex;gap:10px;max-width:900px;margin:0 auto;padding:4px 14px 0}
+  #modeRow button{flex:1;font-size:1.2rem;font-weight:800;padding:16px 10px;border-radius:14px}
+  #modeSubject{border:2px solid var(--orange)}
+  #modePhotographer{border:2px solid var(--blue)}
+  #modeSubject.active{background:var(--orange);color:#1a0e00;outline:none}
+  #modePhotographer.active{background:var(--blue);color:#fff;outline:none}
+  #modeHint{max-width:900px;margin:8px auto 10px;padding:0 14px;font-size:1.05rem;font-weight:700;text-align:center}
+  #simBar{position:absolute;left:8px;right:8px;bottom:8px;z-index:1200;display:flex;align-items:center;gap:12px;background:rgba(10,15,35,.88);border:2px solid #e879f9;border-radius:14px;padding:8px 14px;box-shadow:0 4px 18px rgba(0,0,0,.5)}
+  #simClock{font-size:2.2rem;font-weight:900;line-height:1;min-width:104px;text-align:center;color:#fff}
+  #simTime{flex:1;min-width:0;height:48px;margin:0}
+  #simTime::-webkit-slider-thumb{width:40px;height:40px}
   @media(max-width:600px){.big{font-size:1.6rem}#map{height:46vh}}
 </style>
 </head>
 <body>
 <header>
   <h1>🌕 Luna Allineata</h1>
-  <p>Metti il fotografo e il soggetto sulla mappa, sposta la linea del tempo e trova quando la Luna o il Sole sorgono proprio dietro al monumento o al paese.</p>
+  <p>O metti il soggetto e l'app ti dice dove andare, o metti il fotografo: sposta la linea del tempo e trova quando la Luna o il Sole sorgono proprio dietro al monumento o al paese.</p>
 </header>
 
-<div id="map"></div>
+<div id="modeRow" role="group" aria-label="Modalità">
+  <button id="modeSubject" class="active">🏰 Metto il soggetto</button>
+  <button id="modePhotographer">📷 Metto il fotografo</button>
+</div>
+<p id="modeHint">Metti solo il soggetto arancione: l'app ti dice dove andare tu.</p>
+
+<div id="mapWrap">
+  <div id="map"></div>
+  <div id="simBar">
+    <div id="simClock">--:--</div>
+    <input type="range" id="simTime" min="0" max="1439" step="1" value="1050" aria-label="Linea del tempo sulla mappa">
+  </div>
+</div>
+<p id="mapLegend">Linee: <b style="color:#facc15">— gialla = Luna</b> · <b style="color:#f97316">- - arancione = Sole</b> · <b style="color:#e879f9">— fucsia = dove metterti</b> · <b style="color:#60a5fa">— blu = fotografo → soggetto</b></p>
 
 <div class="wrap">
   <div id="err"></div>
   <div id="badge">✨ ALLINEAMENTO! La Luna è dietro al soggetto ✨</div>
+
+  <div class="card" id="invCard">
+    <h2 style="margin:0 0 8px;font-size:1.3rem">🎯 Dove mi metto?</h2>
+    <p class="hint" style="margin-top:0">Metti il <b>soggetto arancione</b> sul monumento, scegli la distanza, l'app disegna la <b>linea dove metterti</b> e ti dice <b>giorno e ora</b> in cui la Luna (o il Sole) sarà proprio dietro al soggetto. Il segnaposto blu del fotografo viene spostato sulla linea: puoi muoverti avanti e indietro lungo la linea per avvicinarti o allontanarti, l'allineamento resta.</p>
+    <div class="row" role="group" aria-label="Corpo celeste per il calcolo inverso" style="margin-bottom:10px">
+      <b>Corpo:</b>
+      <button id="invMoon" class="active">🌕 Luna</button>
+      <button id="invSun">☀️ Sole</button>
+    </div>
+    <label for="invDist">Distanza dal soggetto: <b id="invDistVal">1,00 km</b></label>
+    <input type="range" id="invDist" min="100" max="5000" step="50" value="1000" aria-label="Distanza dal soggetto in metri">
+    <button id="btnWhereNow" class="primary" style="width:100%;font-size:1.25rem;padding:16px;margin-bottom:10px">📍 Dimmi dove andare a quest'ora</button>
+    <p id="whereNowOut" style="display:none;font-size:1.15rem;font-weight:700;margin:0 0 12px"></p>
+    <button id="btnClearInv" style="width:100%;font-size:1.15rem;padding:14px;margin-bottom:12px">🧹 Pulisci mappa / Ripristina</button>
+    <label id="simRow" for="simToggle"><input type="checkbox" id="simToggle"> ▶ Simulazione: trascina il tempo sulla mappa</label>
+    <p class="hint" style="margin-top:2px">Con la simulazione accesa il soggetto resta fermo: trascina la <b>linea del tempo in basso sulla mappa</b> e la <b>linea fucsia</b> e la tua <b>posizione blu</b> si spostano in diretta, senza scorrere la pagina. Se trascini tu il segnaposto blu, la simulazione si spegne da sola.</p>
+    <button id="btnInverse" style="width:100%;font-size:1.15rem">🎯 Oppure: calcola linea e orari dei prossimi giorni</button>
+    <p class="hint">Cerca dal giorno scelto in alto per i 30 giorni successivi, con Luna quasi piena (oltre l'85%) o Sole bassi sull'orizzonte (altezza tra 0° e 12°). Tocca un risultato per vedere linea, posizione e orario sulla mappa. Attenzione: <b>altezze del terreno, colline e ostacoli non sono considerati</b>: la linea è geometrica, verifica sul posto che la visuale sia libera.</p>
+    <div id="invResults"></div>
+  </div>
+
 
   <div class="card">
     <div class="row">
@@ -186,21 +228,6 @@
     <div id="results"></div>
   </div>
 
-  <div class="card" id="invCard">
-    <h2 style="margin:0 0 8px;font-size:1.3rem">🎯 Dove mi metto?</h2>
-    <p class="hint" style="margin-top:0">Metti il <b>soggetto arancione</b> sul monumento, scegli la distanza, l'app disegna la <b>linea dove metterti</b> e ti dice <b>giorno e ora</b> in cui la Luna (o il Sole) sarà proprio dietro al soggetto. Il segnaposto blu del fotografo viene spostato sulla linea: puoi muoverti avanti e indietro lungo la linea per avvicinarti o allontanarti, l'allineamento resta.</p>
-    <div class="row" role="group" aria-label="Corpo celeste per il calcolo inverso" style="margin-bottom:10px">
-      <b>Corpo:</b>
-      <button id="invMoon" class="active">🌕 Luna</button>
-      <button id="invSun">☀️ Sole</button>
-    </div>
-    <label for="invDist">Distanza dal soggetto: <b id="invDistVal">1,00 km</b></label>
-    <input type="range" id="invDist" min="100" max="5000" step="50" value="1000" aria-label="Distanza dal soggetto in metri">
-    <button id="btnInverse" class="primary" style="width:100%;font-size:1.15rem">🎯 Calcola linea e orario</button>
-    <p class="hint">Cerca dal giorno scelto in alto per i 30 giorni successivi, con Luna quasi piena (oltre l'85%) o Sole bassi sull'orizzonte (altezza tra 0° e 12°). Tocca un risultato per vedere linea, posizione e orario sulla mappa. Attenzione: <b>altezze del terreno, colline e ostacoli non sono considerati</b>: la linea è geometrica, verifica sul posto che la visuale sia libera.</p>
-    <div id="invResults"></div>
-  </div>
-
   <p class="hint">Consiglio da fotografo: più sei lontano dal soggetto e più usi lo zoom, più la Luna sembrerà enorme dietro al monumento. Arriva sul posto 30 minuti prima: la Luna si muove in fretta!</p>
 </div>
 
@@ -210,37 +237,23 @@
   <iframe id="svFrame" title="Google Street View" allowfullscreen loading="lazy"
     referrerpolicy="no-referrer-when-downgrade"></iframe>
   <div id="svCross">＋</div>
-  <div id="svSubMark">🏰<br><span style="font-size:.8rem;font-weight:700;background:rgba(0,0,0,.55);border-radius:8px;padding:2px 6px">soggetto</span></div>
-  <div id="svMoon"><span class="ico">🌕</span><span class="lab" id="svMoonLab">Luna</span></div>
-  <div id="svSun"><span class="ico">☀️</span><span class="lab" id="svSunLab">Sole</span></div>
-  <div id="svOff"></div>
-  <div id="svBadge">✨ ALLINEAMENTO! Luna dietro al soggetto ✨</div>
+  <div id="svSubMark">🏰</div>
+  <div id="svMoon"><span class="ico">🌕</span><span class="lab" id="svMoonLab">--:--</span></div>
+  <div id="svSun"><span class="ico">☀️</span><span class="lab" id="svSunLab">--:--</span></div>
+  <div class="svChip" id="svMoonChip">◀ 🌕</div>
+  <div class="svChip" id="svSunChip">◀ ☀️</div>
+  <div id="svBadge">ALLINEAMENTO</div>
   <div id="svTop">
-    <button id="svPrevDay">◀ giorno</button>
-    <b id="svDate">—</b>
-    <button id="svNextDay">giorno ▶</button>
-    <span id="svRise"></span>
-    <span class="sp"></span>
+    <span id="svDate">—</span>
+    <span id="svClock">--:--</span>
     <button id="svClose">✕ Chiudi</button>
   </div>
   <div id="svBottom">
-    <div class="svBtns">
-      <button id="svPlay">▶ Fai sorgere la Luna</button>
-      <span id="svClock">--:--</span>
-      <span id="svInfo"></span>
-    </div>
-    <label for="svTime">👇 Trascina il tempo con il dito e guarda Luna 🌕 e Sole ☀️ muoversi</label>
+    <button id="svPlay" aria-label="Fai sorgere la Luna">▶</button>
     <input type="range" id="svTime" min="0" max="1439" step="1" value="1050" aria-label="Ora del giorno in Street View">
-    <div class="svBtns">
-      <span>Ruota la vista:</span>
-      <button id="svLeft">◀</button>
-      <button id="svRight">▶</button>
-      <button id="svLookSub">🏰 Guarda il soggetto</button>
-      <a id="svExternal" href="#" target="_blank" rel="noopener" style="font-weight:700">Apri in Google Maps ↗</a>
-    </div>
-    <label for="svHeading">Direzione della vista (gradi): <b id="svHeadingVal">—</b> — ruota con i pulsanti ◀ ▶ o con questo cursore; trascina il tempo in basso per far sorgere la Luna.</label>
-    <input type="range" id="svHeading" min="0" max="359" step="1" value="60" aria-label="Direzione vista Street View">
-    <p class="hint" style="color:#cdd8ff;margin:4px 0 0">Se Street View resta nero o vuoto, in quel punto Google potrebbe non avere foto, oppure l'incorporamento è bloccato: usa «Apri in Google Maps» o sposta il segnaposto blu su una strada.</p>
+    <button id="svLeft" aria-label="Ruota vista a sinistra">◀</button>
+    <button id="svRight" aria-label="Ruota vista a destra">▶</button>
+    <button id="svLookSub" aria-label="Guarda il soggetto">🏰</button>
   </div>
 </div>
 
@@ -307,9 +320,44 @@ function pinIcon(color){
 }
 var camMarker=L.marker(camPos,{draggable:true,icon:pinIcon('#3b82f6'),title:'Fotografo'}).addTo(map).bindTooltip('📷 Fotografo');
 var subMarker=L.marker(subPos,{draggable:true,icon:pinIcon('#f97316'),title:'Soggetto'}).addTo(map).bindTooltip('🏰 Soggetto');
-var line=L.polyline([camPos,subPos],{color:'#f97316',weight:3,dashArray:'6 6'}).addTo(map);
+var line=L.polyline([camPos,subPos],{color:'#3b82f6',weight:3}).addTo(map);
 var moonRay=L.polyline([camPos,camPos],{color:'#facc15',weight:4}).addTo(map);
 var sunRay=L.polyline([camPos,camPos],{color:'#f97316',weight:4,dashArray:'2 8'}).addTo(map);
+
+/* Modalità principale: o metti il SOGGETTO (l'app dice dove andare,
+   fotografo nascosto finché non calcoli) o metti il FOTOGRAFO. */
+var appMode='subject', camShown=false, linesCleared=true;
+try{var savedMode=localStorage.getItem('lunaMode');
+  if(savedMode==='photographer'||savedMode==='subject')appMode=savedMode;}catch(e){}
+function applyVisibility(){
+  if(camShown){if(!map.hasLayer(camMarker))camMarker.addTo(map);}
+  else if(map.hasLayer(camMarker))map.removeLayer(camMarker);
+  var layers=[line,moonRay,sunRay];
+  if(typeof invLine!=='undefined'&&invLine)layers.push(invLine,invLineCase);
+  layers.forEach(function(l){
+    if(camShown&&!linesCleared){if(!map.hasLayer(l))l.addTo(map);}
+    else if(map.hasLayer(l))map.removeLayer(l);
+  });
+}
+function revealCam(){camShown=true;linesCleared=false;applyVisibility();}
+function applyMode(m){
+  appMode=m;
+  try{localStorage.setItem('lunaMode',m);}catch(e){}
+  document.getElementById('modeSubject').classList.toggle('active',m==='subject');
+  document.getElementById('modePhotographer').classList.toggle('active',m==='photographer');
+  if(m==='subject'){
+    camShown=false; simSet(false);
+    if(typeof clearInverse==='function')clearInverse(true);
+    document.getElementById('modeHint').textContent='Metti solo il soggetto arancione, scegli giorno e ora: l\'app ti dice dove andare tu.';
+  }else{
+    camShown=true; simSet(false);
+    if(typeof clearInverse==='function')clearInverse(true);
+    document.getElementById('modeHint').textContent='Metti tu fotografo blu e soggetto arancione: cerca l\'allineamento.';
+  }
+  applyVisibility(); update();
+}
+document.getElementById('modeSubject').onclick=function(){applyMode('subject');};
+document.getElementById('modePhotographer').onclick=function(){applyMode('photographer');};
 
 var mode=null; // 'cam' | 'sub'
 var btnCam=document.getElementById('btnCam'), btnSub=document.getElementById('btnSub');
@@ -318,12 +366,13 @@ function setMode(m){
   btnCam.classList.toggle('active',mode==='cam');
   btnSub.classList.toggle('active',mode==='sub');
 }
-btnCam.onclick=function(){setMode('cam')};
+btnCam.onclick=function(){if(appMode!=='photographer')applyMode('photographer');setMode('cam')};
 btnSub.onclick=function(){setMode('sub')};
 map.on('click',function(e){
-  if(mode==='cam'){camMarker.setLatLng(e.latlng);setMode(null);update();}
+  if(mode==='cam'){simSet(false);camMarker.setLatLng(e.latlng);setMode(null);update();}
   else if(mode==='sub'){subMarker.setLatLng(e.latlng);setMode(null);update();}
 });
+camMarker.on('dragstart',function(){simSet(false);});
 camMarker.on('drag',update); subMarker.on('drag',update);
 camMarker.on('dragend',update); subMarker.on('dragend',update);
 
@@ -334,7 +383,12 @@ function setDateTime(d){
   timeEl.value=d.getHours()*60+d.getMinutes();
 }
 setDateTime(new Date());
-dateEl.onchange=update; timeEl.oninput=update;
+dateEl.onchange=function(){if(appMode==='subject'&&camShown){simSet(true);}else if(camShown){linesCleared=false;applyVisibility();}update();};
+timeEl.oninput=function(){
+  if(appMode==='subject'){simSet(true);revealCam();}
+  else{linesCleared=false;applyVisibility();}
+  update();
+};
 document.getElementById('subH').oninput=update;
 document.getElementById('camH').oninput=update;
 document.getElementById('btnNow').onclick=function(){setDateTime(new Date());update();};
@@ -385,9 +439,12 @@ function update(){
   var sunTimes=SunCalc.getTimes(date,cam.lat,cam.lng);
   var diff=angDiff(m.az,brg);
 
-  line.setLatLngs([cam,sub]);
-  moonRay.setLatLngs([cam,destPoint(cam,m.az,Math.max(dist*1.6,1500))]);
-  sunRay.setLatLngs([cam,destPoint(cam,sun.az,Math.max(dist*1.6,1500))]);
+  if(linesCleared){line.setLatLngs([]);moonRay.setLatLngs([]);sunRay.setLatLngs([]);}
+  else{
+    line.setLatLngs([cam,sub]);
+    moonRay.setLatLngs([cam,destPoint(cam,m.az,Math.max(dist*1.6,1500))]);
+    sunRay.setLatLngs([cam,destPoint(cam,sun.az,Math.max(dist*1.6,1500))]);
+  }
 
   document.getElementById('clock').textContent=pad(date.getHours())+':'+pad(date.getMinutes());
   document.getElementById('dist').textContent=dist>=1000?(dist/1000).toFixed(2).replace('.',',')+' km':Math.round(dist)+' m';
@@ -401,9 +458,14 @@ function update(){
   document.getElementById('sunAz').textContent=Math.round(sun.az)+'° '+compass(sun.az);
   document.getElementById('sunAlt').textContent=sun.alt.toFixed(1).replace('.',',')+'°';
   document.getElementById('sunRiseSet').textContent=fmtTime(sunTimes.sunrise)+' / '+fmtTime(sunTimes.sunset);
-  document.getElementById('badge').classList.toggle('on',diff<=1&&m.alt>=0&&m.alt<=10);
+  document.getElementById('badge').classList.toggle('on',!linesCleared&&diff<=1&&m.alt>=0&&m.alt<=10);
   state={moonAz:m.az,moonAlt:m.alt,moonIll:m.ill,sunAz:sun.az,sunAlt:sun.alt,brg:brg,needAlt:needAlt,date:date};
+  var simClockEl=document.getElementById('simClock');
+  if(simClockEl)simClockEl.textContent=fmtTime(date);
+  var simTimeEl=document.getElementById('simTime');
+  if(simTimeEl&&+simTimeEl.value!==+timeEl.value)simTimeEl.value=timeEl.value;
   if(typeof renderSV==='function'&&svOpen)renderSV();
+  if(simActive&&!simBusy)simApply(false);
 }
 
 document.getElementById('btnMoonrise').onclick=function(){
@@ -416,7 +478,8 @@ document.getElementById('btnGeo').onclick=function(){
   if(!navigator.geolocation){alert('Geolocalizzazione non disponibile su questo dispositivo.');return;}
   navigator.geolocation.getCurrentPosition(function(pos){
     var ll=L.latLng(pos.coords.latitude,pos.coords.longitude);
-    camMarker.setLatLng(ll); map.setView(ll,14); update();
+    if(appMode!=='photographer')applyMode('photographer');
+    simSet(false); camMarker.setLatLng(ll); map.setView(ll,14); update();
   },function(){alert('Non riesco a ottenere la tua posizione. Controlla i permessi del browser.');});
 };
 document.getElementById('btnStreet').onclick=function(){
@@ -477,9 +540,31 @@ document.getElementById('btnSearch').onclick=function(){
 var invLineCase=L.polyline([],{color:'#ffffff',weight:9,opacity:.85}).addTo(map);
 var invLine=L.polyline([],{color:'#e879f9',weight:5,opacity:1}).addTo(map);
 var invBody='moon';
+function updateClearInvBtn(){
+  var b=document.getElementById('btnClearInv');
+  if(b)b.style.display='block';
+}
+function clearInverse(skipUpdate){
+  linesCleared=true;
+  invLine.setLatLngs([]); invLineCase.setLatLngs([]);
+  line.setLatLngs([]); moonRay.setLatLngs([]); sunRay.setLatLngs([]);
+  simSet(false);
+  var out=document.getElementById('whereNowOut');
+  if(out){out.textContent='';out.style.display='none';}
+  var box=document.getElementById('invResults');
+  if(box)box.innerHTML='';
+  var res=document.getElementById('results');
+  if(res)res.innerHTML='';
+  if(appMode==='subject')camShown=false;
+  applyVisibility();
+  updateClearInvBtn();
+  if(!skipUpdate)update();
+}
+document.getElementById('btnClearInv').onclick=function(){clearInverse(false);};
 var invMoonBtn=document.getElementById('invMoon'), invSunBtn=document.getElementById('invSun');
 function setInvBody(b){
   invBody=b;
+  if(typeof simActive!=='undefined'&&simActive)simApply(false);
   invMoonBtn.classList.toggle('active',b==='moon');
   invSunBtn.classList.toggle('active',b==='sun');
   document.getElementById('invResults').innerHTML='';
@@ -491,10 +576,11 @@ function invDistLabel(){
   var d=+invDistEl.value;
   document.getElementById('invDistVal').textContent=d>=1000?(d/1000).toFixed(2).replace('.',',')+' km':d+' m';
 }
-invDistEl.oninput=invDistLabel; invDistLabel();
+invDistEl.oninput=function(){invDistLabel();if(simActive)simApply(false);}; invDistLabel();
 function applyInverse(h,btn){
   var sub=subMarker.getLatLng();
   var camPt=destPoint(sub,(h.az+180)%360,h.dist);
+  revealCam();
   camMarker.setLatLng(camPt);
   var pts=[destPoint(sub,(h.az+180)%360,h.dist*1.45),destPoint(sub,h.az,Math.max(300,h.dist*0.45))];
   invLineCase.setLatLngs(pts); invLine.setLatLngs(pts);
@@ -505,6 +591,60 @@ function applyInverse(h,btn){
   if(btn)btn.classList.add('active');
   window.scrollTo({top:0,behavior:'smooth'});
 }
+var simActive=false, simBusy=false;
+var simToggleEl=document.getElementById('simToggle');
+var simTimeEl2=document.getElementById('simTime');
+function simSet(on){
+  simActive=!!on;
+  if(simToggleEl)simToggleEl.checked=simActive;
+}
+function simApply(fit){
+  if(simBusy)return;
+  simBusy=true;
+  try{
+    var sub=subMarker.getLatLng();
+    var dist=+invDistEl.value;
+    var d=selectedDate();
+    var m=invBody==='sun'?sunAt(d,sub.lat,sub.lng):moonAt(d,sub.lat,sub.lng);
+    var name=invBody==='sun'?'Sole':'Luna';
+    var camBrg=(m.az+180)%360;
+    var camPt=destPoint(sub,camBrg,dist);
+    revealCam();
+    camMarker.setLatLng(camPt);
+    var pts=[destPoint(sub,camBrg,dist*1.45),destPoint(sub,m.az,Math.max(300,dist*0.45))];
+    invLineCase.setLatLngs(pts); invLine.setLatLngs(pts);
+    var distTxt=dist>=1000?(dist/1000).toFixed(2).replace('.',',')+' km':dist+' m';
+    var out=document.getElementById('whereNowOut');
+    var txt='📍 Vai qui: '+distTxt+' a '+compass(camBrg)+' ('+Math.round(camBrg)+'°) dal soggetto — '
+      +name+' az '+Math.round(m.az)+'° alt '+m.alt.toFixed(1).replace('.',',')+'° alle '+fmtTime(d)+'.';
+    if(m.alt<0)txt+=' ⚠️ '+name+' troppo bassa a quest\'ora, prova vicino al sorgere.';
+    else if(m.alt>15)txt+=' ⚠️ '+name+' troppo alta a quest\'ora, prova vicino al sorgere.';
+    out.textContent=txt;
+    out.style.display='block';
+    update();
+    if(fit)map.fitBounds(L.latLngBounds([camPt,sub]).pad(0.25));
+  }finally{simBusy=false;}
+}
+simToggleEl.onchange=function(){
+  simSet(simToggleEl.checked);
+  if(simActive){revealCam();simApply(true);window.scrollTo({top:0,behavior:'smooth'});}
+};
+simTimeEl2.oninput=function(){
+  timeEl.value=simTimeEl2.value;
+  if(appMode==='subject'){simSet(true);revealCam();}
+  else{linesCleared=false;applyVisibility();}
+  update();
+};
+var simBarEl=document.getElementById('simBar');
+['touchstart','touchmove','mousedown','pointerdown','dblclick'].forEach(function(ev){
+  simBarEl.addEventListener(ev,function(e){e.stopPropagation();},{passive:true});
+});
+if(window.L&&L.DomEvent){L.DomEvent.disableClickPropagation(simBarEl);L.DomEvent.disableScrollPropagation(simBarEl);}
+document.getElementById('btnWhereNow').onclick=function(){
+  simSet(true);           // simulazione accesa di default da qui in poi
+  simApply(true);         // primo posizionamento + zoom una sola volta
+  window.scrollTo({top:0,behavior:'smooth'});
+};
 document.getElementById('btnInverse').onclick=function(){
   var sub=subMarker.getLatLng();
   var dist=+invDistEl.value;
@@ -569,81 +709,53 @@ function svExternalUrl(){
     +'&heading='+Math.round(svHeading)+'&pitch='+svPitch+'&fov=75';
 }
 function svReload(now){
-  document.getElementById('svExternal').href=svExternalUrl();
-  document.getElementById('svHeadingVal').textContent=Math.round(svHeading)+'° '+compass(svHeading);
-  document.getElementById('svHeading').value=Math.round(svHeading);
   clearTimeout(svReloadTimer);
   if(now){svFrame.src=svEmbedUrl();}
   else svReloadTimer=setTimeout(function(){if(svOpen)svFrame.src=svEmbedUrl();},450);
 }
+function svPlace(el,chip,ico,az,alt){
+  var dAz=signedDiff(az,svHeading), dAlt=alt-svPitch;
+  var x=50+(dAz/75)*100, y=46-(dAlt/50)*100;
+  chip.className='svChip';
+  if(Math.abs(dAz)>37){ // fuori vista di lato: solo freccina al bordo
+    el.style.display='none';
+    chip.textContent=(dAz<0?'◀ ':'')+ico+(dAz>0?' ▶':'');
+    chip.classList.add('on',dAz<0?'left':'right');
+    return;
+  }
+  if(dAlt>24){ // sopra la vista
+    el.style.display='none';
+    chip.textContent='▲ '+ico;
+    chip.classList.add('on','top');
+    return;
+  }
+  el.style.display='block';
+  el.style.left=Math.min(90,Math.max(10,x))+'%';
+  el.style.top=Math.min(82,Math.max(16,y))+'%'; // sotto orizzonte: smorzato al bordo basso
+  el.style.opacity=alt<-2?'.45':'1';
+}
 function renderSV(){
-  var d=state.date, cam=camMarker.getLatLng();
-  var times=SunCalc.getMoonTimes(d,cam.lat,cam.lng);
+  var d=state.date;
   var giorni=['domenica','lunedì','martedì','mercoledì','giovedì','venerdì','sabato'];
-  document.getElementById('svDate').textContent=giorni[d.getDay()]+' '+d.getDate()+'/'+(d.getMonth()+1)+'/'+d.getFullYear();
-  document.getElementById('svRise').textContent='🌅 sorge '+fmtTime(times.rise);
+  document.getElementById('svDate').textContent=giorni[d.getDay()]+' '+d.getDate()+'/'+(d.getMonth()+1);
   document.getElementById('svClock').textContent=fmtTime(d);
-  document.getElementById('svInfo').textContent='🌕 az '+Math.round(state.moonAz)+'° alt '
-    +state.moonAlt.toFixed(1).replace('.',',')+'° · ☀️ az '+Math.round(state.sunAz)+'° alt '
-    +state.sunAlt.toFixed(1).replace('.',',')+'°';
   var st=document.getElementById('svTime');
   if(+st.value!==+timeEl.value)st.value=timeEl.value;
-  // Proiezione marcatore: campo visivo Street View ~75° orizzontale, ~50° verticale
-  var dAz=signedDiff(state.moonAz,svHeading), dAlt=state.moonAlt-svPitch;
-  var x=50+(dAz/75)*100, y=42-(dAlt/50)*100;
-  var offSide=dAz<-37?'sinistra':(dAz>37?'destra':null);
-  var edge=(!!offSide||y<14||y>62||state.moonAlt<-2);
-  var arrow='';
-  if(offSide==='sinistra')arrow+='◀ '; if(offSide==='destra')arrow+='▶ ';
-  if(dAlt>20)arrow+='▲ '; if(state.moonAlt<-2)arrow+='▼ sotto l\'orizzonte ';
-  // Marcatore sempre visibile e mai sotto le barre in alto/in basso:
-  // se la Luna è fuori vista resta ancorato al bordo con la freccia.
-  svMoon.style.display='block';
-  svMoon.style.left=Math.min(86,Math.max(14,x))+'%';
-  svMoon.style.top=Math.min(60,Math.max(20,y))+'%';
-  svMoon.classList.toggle('edge',edge);
-  svMoon.style.opacity=state.moonAlt<-2?'.75':'1';
-  var off=document.getElementById('svOff'), offTxt='';
-  if(offSide)offTxt=(offSide==='sinistra'?'◀':'▶')+' Luna fuori vista a '+offSide
-    +' di '+Math.round(Math.abs(dAz))+'°: ruota la vista con '
-    +(offSide==='sinistra'?'◀':'▶');
-  else if(state.moonAlt<-2)offTxt='▼ Luna ancora sotto l\'orizzonte: trascina il tempo in avanti';
-  else if(dAlt>25)offTxt='▲ Luna più in alto di questa vista';
-  off.textContent=offTxt;
-  off.classList.toggle('on',!!offTxt);
-  document.getElementById('svMoonLab').textContent=arrow+'Luna '+fmtTime(d)
-    +' · az '+Math.round(state.moonAz)+'° · alt '+state.moonAlt.toFixed(1).replace('.',',')
-    +'° · '+Math.round(state.moonIll)+'%';
-  // Marcatore Sole: stessa proiezione, sempre visibile, mai sotto le barre
-  var sAz=signedDiff(state.sunAz,svHeading), sAlt=state.sunAlt-svPitch;
-  var sx=50+(sAz/75)*100, sy=42-(sAlt/50)*100;
-  var sArrow='';
-  if(sAz<-37)sArrow+='◀ '; if(sAz>37)sArrow+='▶ ';
-  if(sAlt>20)sArrow+='▲ '; if(state.sunAlt<-2)sArrow+='▼ sotto l\'orizzonte ';
-  svSun.style.display='block';
-  svSun.style.left=Math.min(86,Math.max(14,sx))+'%';
-  svSun.style.top=Math.min(60,Math.max(20,sy))+'%';
-  svSun.classList.toggle('edge',Math.abs(sAz)>37||sy<14||sy>62||state.sunAlt<-2);
-  svSun.style.opacity=state.sunAlt<-2?'.75':'1';
-  document.getElementById('svSunLab').textContent=sArrow+'Sole '+fmtTime(d)
-    +' · az '+Math.round(state.sunAz)+'° · alt '+state.sunAlt.toFixed(1).replace('.',',')+'°';
-  // Marcatore soggetto: visibile solo se circa nella direzione guardata
+  document.getElementById('svMoonLab').textContent=fmtTime(d);
+  document.getElementById('svSunLab').textContent=fmtTime(d);
+  svPlace(svMoon,document.getElementById('svMoonChip'),'🌕',state.moonAz,state.moonAlt);
+  svPlace(svSun,document.getElementById('svSunChip'),'☀️',state.sunAz,state.sunAlt);
   var dSub=signedDiff(state.brg,svHeading);
   var sm=document.getElementById('svSubMark');
-  if(Math.abs(dSub)<=37){
-    sm.style.display=''; sm.style.left=(50+(dSub/75)*100)+'%';
-  }else sm.style.display='none';
-  var diff=angDiff(state.moonAz,state.brg);
-  var sunDiff=angDiff(state.sunAz,state.brg);
-  var moonAlign=diff<=1&&state.moonAlt>=0&&state.moonAlt<=10;
-  var sunAlign=sunDiff<=1&&state.sunAlt>=0&&state.sunAlt<=10;
-  document.getElementById('svBadge').textContent=sunAlign&&!moonAlign
-    ?'✨ ALLINEAMENTO! Sole dietro al soggetto ✨':'✨ ALLINEAMENTO! Luna dietro al soggetto ✨';
+  if(Math.abs(dSub)<=37){sm.style.display='';sm.style.left=(50+(dSub/75)*100)+'%';}
+  else sm.style.display='none';
+  var moonAlign=angDiff(state.moonAz,state.brg)<=1&&state.moonAlt>=0&&state.moonAlt<=10;
+  var sunAlign=angDiff(state.sunAz,state.brg)<=1&&state.sunAlt>=0&&state.sunAlt<=10;
   document.getElementById('svBadge').classList.toggle('on',moonAlign||sunAlign);
 }
 function svStopPlay(){
   if(svPlayTimer){clearInterval(svPlayTimer);svPlayTimer=null;
-    document.getElementById('svPlay').textContent='▶ Fai sorgere la Luna';}
+    document.getElementById('svPlay').textContent='▶';}
 }
 svFrame.onload=function(){if(svOpen)renderSV();};
 function openSV(){
@@ -656,30 +768,34 @@ function closeSV(){
   svStopPlay(); svOpen=false; svEl.classList.remove('on');
   svEl.setAttribute('aria-hidden','true'); svFrame.src='about:blank';
 }
-document.getElementById('btnSV').onclick=openSV;
+document.getElementById('btnSV').onclick=function(){
+  if(appMode==='subject'&&!camShown){simSet(true);revealCam();simApply(false);}
+  openSV();
+};
 document.getElementById('svClose').onclick=closeSV;
 document.getElementById('svTime').oninput=function(){
   timeEl.value=this.value; update();
 };
-document.getElementById('svHeading').oninput=function(){
-  svHeading=+this.value; svReload(false); renderSV();
-};
 function svRotate(delta){
   svHeading=(svHeading+delta+360)%360; svReload(false); renderSV();
 }
-document.getElementById('svLeft').onclick=function(){svRotate(-5);};
-document.getElementById('svRight').onclick=function(){svRotate(5);};
+function svHoldRotate(id,delta){
+  var el=document.getElementById(id),t1=null,t2=null;
+  function stop(){clearTimeout(t1);clearInterval(t2);t1=t2=null;}
+  el.addEventListener('pointerdown',function(e){
+    e.preventDefault(); svRotate(delta);
+    t1=setTimeout(function(){t2=setInterval(function(){svRotate(delta);},180);},380);
+  });
+  ['pointerup','pointerleave','pointercancel'].forEach(function(ev){el.addEventListener(ev,stop);});
+}
+svHoldRotate('svLeft',-15);
+svHoldRotate('svRight',15);
 document.getElementById('svLookSub').onclick=function(){
   svHeading=Math.round(state.brg); svReload(true); renderSV();
 };
-function svShiftDay(n){
-  var d=selectedDate(); d.setDate(d.getDate()+n); setDateTime(d); update();
-}
-document.getElementById('svPrevDay').onclick=function(){svShiftDay(-1);};
-document.getElementById('svNextDay').onclick=function(){svShiftDay(1);};
 document.getElementById('svPlay').onclick=function(){
   if(svPlayTimer){svStopPlay();return;}
-  this.textContent='⏸ Ferma';
+  this.textContent='⏸';
   svPlayTimer=setInterval(function(){
     var d=selectedDate(); d.setMinutes(d.getMinutes()+2);
     setDateTime(d); update();
@@ -837,10 +953,13 @@ function closeAR(){
   if(arStream){arStream.getTracks().forEach(function(t){t.stop();});arStream=null;}
   arVideo.srcObject=null;
 }
-document.getElementById('btnAR').onclick=openAR;
+document.getElementById('btnAR').onclick=function(){
+  if(appMode==='subject'&&!camShown){simSet(true);revealCam();simApply(false);}
+  openAR();
+};
 document.getElementById('arClose').onclick=closeAR;
 
-update();
+applyMode(appMode); // applica modalità salvata (default: soggetto, fotografo nascosto)
 })();
 </script>
 </body>
