@@ -74,14 +74,22 @@
     background:linear-gradient(rgba(0,0,0,.7),transparent);color:#fff;display:flex;gap:8px;align-items:center;flex-wrap:wrap;z-index:5}
   #svTop .sp{flex:1}
   #svClose{background:#b91c1c;color:#fff;border:none;font-weight:800}
-  #svBadge{display:none;position:absolute;top:76px;left:50%;transform:translateX(-50%);z-index:5;
+  #svBadge{display:none;position:absolute;top:76px;left:50%;transform:translateX(-50%);z-index:8;
     background:var(--ok);color:#04150a;font-weight:900;font-size:1.25rem;border-radius:12px;padding:10px 16px;text-align:center}
   #svBadge.on{display:block;animation:pulse 1.2s infinite alternate}
-  #svMoon{position:absolute;transform:translate(-50%,-50%);text-align:center;pointer-events:none;z-index:4;width:170px;
+  #svCross{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);z-index:3;pointer-events:none;
+    color:rgba(255,255,255,.9);font-size:2rem;font-weight:300;text-shadow:0 1px 4px #000,0 0 8px #000}
+  #svOff{display:none;position:absolute;top:118px;left:50%;transform:translateX(-50%);z-index:8;width:max-content;max-width:92vw;
+    background:#b45309;color:#fff;font-weight:900;font-size:1.05rem;border-radius:12px;padding:10px 14px;text-align:center;
+    box-shadow:0 4px 18px rgba(0,0,0,.6)}
+  #svOff.on{display:block}
+  #svMoon{position:absolute;transform:translate(-50%,-50%);text-align:center;pointer-events:none;z-index:7;width:210px;
     color:#fff;text-shadow:0 1px 4px #000,0 0 8px #000}
-  #svMoon .ico{font-size:3.2rem;line-height:1;display:block;filter:drop-shadow(0 0 12px rgba(250,204,21,.95))}
-  #svMoon .lab{font-size:.85rem;font-weight:700;background:rgba(0,0,0,.6);border-radius:8px;padding:3px 7px;display:inline-block;margin-top:2px}
-  #svMoon.edge .ico{opacity:.8;font-size:2.3rem}
+  #svMoon .ico{font-size:4.5rem;line-height:1;display:block;
+    filter:drop-shadow(0 0 18px rgba(250,204,21,1)) drop-shadow(0 0 42px rgba(250,204,21,.85))}
+  #svMoon .lab{font-size:1rem;font-weight:800;background:rgba(0,0,0,.78);border:2px solid rgba(250,204,21,.9);
+    border-radius:10px;padding:5px 9px;display:inline-block;margin-top:4px}
+  #svMoon.edge .ico{opacity:1;font-size:4.5rem;animation:pulse 1s infinite alternate}
   #svSubMark{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);z-index:3;pointer-events:none;
     color:#fff;text-shadow:0 1px 4px #000;font-size:1.5rem;text-align:center}
   #svBottom{position:absolute;left:0;right:0;bottom:0;z-index:5;color:#fff;
@@ -119,7 +127,7 @@
       <button id="btnAR" class="primary">📱 Fotocamera AR</button>
     </div>
     <p class="hint">🌕 <b>Street View + Luna:</b> vedi il monumento o la collina da Street View, poi <b>trascina la linea del tempo in basso con il dito</b> e guarda la Luna sorgere: così trovi la posizione esatta da cui fotografare.</p>
-    <p class="hint">📱 <b>Fotocamera AR:</b> inquadra il monumento con la fotocamera del telefono: vedrai dove sarà la Luna 🌕 all'ora scelta e la direzione del soggetto 🏰, come in PhotoPills. Funziona solo su <b>HTTPS</b> (GitHub Pages va bene) e l'iPhone chiederà il permesso per fotocamera e bussola. Tieni il telefono in verticale.</p>
+    <p class="hint">📱 <b>Fotocamera AR:</b> inquadra il monumento con la fotocamera del telefono: vedrai dove sarà la Luna 🌕 all'ora scelta e la direzione del soggetto 🏰, come in PhotoPills. Funziona solo su <b>HTTPS</b> (GitHub Pages va bene) e l'iPhone chiederà il permesso per fotocamera e bussola. Se la Luna disegnata è spostata rispetto a quella vera, correggila con i due cursori in basso (sinistra/destra e alto/basso).</p>
     <p class="hint">Tocca un pulsante e poi tocca la mappa per mettere il segnaposto, oppure trascina i segnaposti: <b style="color:var(--blue)">blu = fotografo</b>, <b style="color:var(--orange)">arancione = soggetto</b> (monumento/paese). La linea gialla mostra la direzione della Luna all'ora scelta.</p>
     <div class="grid">
       <div class="stat"><div class="v" id="dist">–</div><div class="k">Distanza fotografo → soggetto</div></div>
@@ -164,8 +172,10 @@
 <div id="sv" aria-hidden="true">
   <iframe id="svFrame" title="Google Street View" allowfullscreen loading="lazy"
     referrerpolicy="no-referrer-when-downgrade"></iframe>
+  <div id="svCross">＋</div>
   <div id="svSubMark">🏰<br><span style="font-size:.8rem;font-weight:700;background:rgba(0,0,0,.55);border-radius:8px;padding:2px 6px">soggetto</span></div>
   <div id="svMoon"><span class="ico">🌕</span><span class="lab" id="svMoonLab">Luna</span></div>
+  <div id="svOff"></div>
   <div id="svBadge">✨ ALLINEAMENTO! Luna dietro al soggetto ✨</div>
   <div id="svTop">
     <button id="svPrevDay">◀ giorno</button>
@@ -212,10 +222,12 @@
       <button id="arMinus">−10′</button>
       <span id="arClock" style="font-weight:800;font-size:1.2rem">--:--</span>
       <button id="arPlus">+10′</button>
-      <button id="arCalReset">Calibra bussola: azzera</button>
+      <button id="arCalReset">Azzera calibrazione</button>
     </div>
-    <label for="arCal">Calibra bussola (se la Luna disegnata è spostata rispetto a quella vera, correggi qui): <b id="arCalVal">0°</b></label>
-    <input type="range" id="arCal" min="-30" max="30" step="1" value="0" aria-label="Calibrazione bussola in gradi">
+    <label for="arCalX">◀ ▶ Sposta Luna sinistra/destra <small>(se la Luna vera è a sinistra, trascina a sinistra)</small>: <b id="arCalXVal">0°</b></label>
+    <input type="range" id="arCalX" min="-60" max="60" step="1" value="0" aria-label="Sposta Luna sinistra o destra in gradi">
+    <label for="arCalY">▲ ▼ Sposta Luna alto/basso <small>(destra = più in alto, sinistra = più in basso)</small>: <b id="arCalYVal">0°</b></label>
+    <input type="range" id="arCalY" min="-30" max="30" step="1" value="0" aria-label="Sposta Luna in alto o in basso in gradi">
   </div>
 </div>
 
@@ -429,15 +441,27 @@ function renderSV(){
   if(+st.value!==+timeEl.value)st.value=timeEl.value;
   // Proiezione marcatore: campo visivo Street View ~75° orizzontale, ~50° verticale
   var dAz=signedDiff(state.moonAz,svHeading), dAlt=state.moonAlt-svPitch;
-  var x=50+(dAz/75)*100, y=46-(dAlt/50)*100;
-  var edge=(x<5||x>95||y<8||y>78||state.moonAlt<-2);
+  var x=50+(dAz/75)*100, y=42-(dAlt/50)*100;
+  var offSide=dAz<-37?'sinistra':(dAz>37?'destra':null);
+  var edge=(!!offSide||y<14||y>62||state.moonAlt<-2);
   var arrow='';
-  if(dAz<-32)arrow+='◀ '; if(dAz>32)arrow+='▶ ';
+  if(offSide==='sinistra')arrow+='◀ '; if(offSide==='destra')arrow+='▶ ';
   if(dAlt>20)arrow+='▲ '; if(state.moonAlt<-2)arrow+='▼ sotto l\'orizzonte ';
-  svMoon.style.left=Math.min(93,Math.max(7,x))+'%';
-  svMoon.style.top=Math.min(74,Math.max(12,y))+'%';
+  // Marcatore sempre visibile e mai sotto le barre in alto/in basso:
+  // se la Luna è fuori vista resta ancorato al bordo con la freccia.
+  svMoon.style.display='block';
+  svMoon.style.left=Math.min(86,Math.max(14,x))+'%';
+  svMoon.style.top=Math.min(60,Math.max(20,y))+'%';
   svMoon.classList.toggle('edge',edge);
-  svMoon.style.opacity=state.moonAlt<-2?'.55':'1';
+  svMoon.style.opacity=state.moonAlt<-2?'.75':'1';
+  var off=document.getElementById('svOff'), offTxt='';
+  if(offSide)offTxt=(offSide==='sinistra'?'◀':'▶')+' Luna fuori vista a '+offSide
+    +' di '+Math.round(Math.abs(dAz))+'°: ruota la vista con '
+    +(offSide==='sinistra'?'◀':'▶');
+  else if(state.moonAlt<-2)offTxt='▼ Luna ancora sotto l\'orizzonte: trascina il tempo in avanti';
+  else if(dAlt>25)offTxt='▲ Luna più in alto di questa vista';
+  off.textContent=offTxt;
+  off.classList.toggle('on',!!offTxt);
   document.getElementById('svMoonLab').textContent=arrow+'Luna '+fmtTime(d)
     +' · az '+Math.round(state.moonAz)+'° · alt '+state.moonAlt.toFixed(1).replace('.',',')
     +'° · '+Math.round(state.moonIll)+'%';
@@ -455,10 +479,12 @@ function svStopPlay(){
   if(svPlayTimer){clearInterval(svPlayTimer);svPlayTimer=null;
     document.getElementById('svPlay').textContent='▶ Fai sorgere la Luna';}
 }
+svFrame.onload=function(){if(svOpen)renderSV();};
 function openSV(){
   svOpen=true; svEl.classList.add('on'); svEl.setAttribute('aria-hidden','false');
   svHeading=Math.round(state.brg); // guarda subito il soggetto
   svReload(true); renderSV();
+  requestAnimationFrame(function(){if(svOpen)renderSV();});
 }
 function closeSV(){
   svStopPlay(); svOpen=false; svEl.classList.remove('on');
@@ -499,20 +525,33 @@ document.getElementById('svPlay').onclick=function(){
 var arEl=document.getElementById('ar'), arVideo=document.getElementById('arVideo');
 var arMoon=document.getElementById('arMoon'), arSub=document.getElementById('arSub');
 var arHeadingEl=document.getElementById('arHeading'), arMsg=document.getElementById('arMsg');
-var arCalEl=document.getElementById('arCal'), arCalVal=document.getElementById('arCalVal');
+var arCalXEl=document.getElementById('arCalX'), arCalXVal=document.getElementById('arCalXVal');
+var arCalYEl=document.getElementById('arCalY'), arCalYVal=document.getElementById('arCalYVal');
 var arStream=null, arRaf=null, arOpen=false;
 var heading=null;      // direzione bussola del telefono (gradi, 0=Nord)
 var camAlt=0;          // inclinazione fotocamera: 0=orizzonte, + verso l'alto
-var calib=0;
-try{calib=parseInt(localStorage.getItem('lunaCalib')||'0',10)||0;}catch(e){}
-arCalEl.value=calib; arCalVal.textContent=calib+'°';
-arCalEl.oninput=function(){
-  calib=+arCalEl.value; arCalVal.textContent=calib+'°';
-  try{localStorage.setItem('lunaCalib',String(calib));}catch(e){}
-};
+// Calibrazione diretta del marcatore: calibX<0 sposta la Luna a sinistra,
+// calibX>0 a destra; calibY>0 la sposta in alto, calibY<0 in basso.
+var calibX=0, calibY=0;
+try{
+  calibX=parseInt(localStorage.getItem('lunaCalibX')||'0',10)||0;
+  calibY=parseInt(localStorage.getItem('lunaCalibY')||'0',10)||0;
+}catch(e){}
+function arCalShow(){
+  arCalXEl.value=calibX; arCalXVal.textContent=calibX+'°';
+  arCalYEl.value=calibY; arCalYVal.textContent=calibY+'°';
+}
+function arCalSave(){
+  try{
+    localStorage.setItem('lunaCalibX',String(calibX));
+    localStorage.setItem('lunaCalibY',String(calibY));
+  }catch(e){}
+}
+arCalShow();
+arCalXEl.oninput=function(){calibX=+arCalXEl.value; arCalShow(); arCalSave();};
+arCalYEl.oninput=function(){calibY=+arCalYEl.value; arCalShow(); arCalSave();};
 document.getElementById('arCalReset').onclick=function(){
-  calib=0; arCalEl.value=0; arCalVal.textContent='0°';
-  try{localStorage.setItem('lunaCalib','0');}catch(e){}
+  calibX=0; calibY=0; arCalShow(); arCalSave();
 };
 function onOrient(e){
   if(typeof e.webkitCompassHeading==='number'&&!isNaN(e.webkitCompassHeading)){
@@ -527,14 +566,19 @@ function onOrient(e){
 }
 function signedDiff(a,b){return ((a-b+540)%360)-180;}
 function placeMarker(el,az,alt,effHeading){
-  var dAz=signedDiff(az,effHeading), dAlt=alt-camAlt;
-  var x=50+(dAz/60)*100;       // campo visivo orizzontale ~60°
-  var y=50-(dAlt/45)*100;      // campo visivo verticale ~45°
+  // Offsets di calibrazione applicati direttamente alla posizione del
+  // marcatore (Luna e soggetto si spostano insieme, come il cielo vero).
+  var dAz=signedDiff(az,effHeading)+calibX, dAlt=(alt-camAlt)+calibY;
+  var landscape=window.innerWidth>window.innerHeight;
+  var hFov=landscape?75:45;    // campo visivo orizzontale stimato
+  var vFov=landscape?45:75;    // campo visivo verticale stimato
+  var x=50+(dAz/hFov)*100;
+  var y=50-(dAlt/vFov)*100;
   var edge=(x<4||x>96||y<6||y>94);
   var arrow='';
   if(edge){
-    if(dAz<-25)arrow+='◀ '; if(dAz>25)arrow+='▶ ';
-    if(dAlt>18)arrow+='▲ '; if(dAlt<-18)arrow+='▼ ';
+    if(dAz<-hFov/2+5)arrow+='◀ '; if(dAz>hFov/2-5)arrow+='▶ ';
+    if(dAlt>vFov/2-5)arrow+='▲ '; if(dAlt<-vFov/2+5)arrow+='▼ ';
   }
   el.style.left=Math.min(94,Math.max(6,x))+'%';
   el.style.top=Math.min(90,Math.max(10,y))+'%';
@@ -543,7 +587,7 @@ function placeMarker(el,az,alt,effHeading){
 }
 function arLoop(){
   if(!arOpen)return;
-  var eff=(heading===null?null:(heading+calib+360)%360);
+  var eff=(heading===null?null:(heading+360)%360);
   if(eff===null){
     arHeadingEl.textContent='🧭 Bussola: in attesa… muovi il telefono a forma di 8';
     arMoon.style.display='none'; arSub.style.display='none';
