@@ -739,30 +739,43 @@ function fetchJsonTimeout(url,opts,ms){
     }).then(resolve,reject);
   });
 }
-/* Quote da OpenTopoData (SRTM90, CORS ok), ripiego open-elevation.
-   ATTENZIONE: open-elevation in POST ci mette anche 35 s (verificato
-   22/12/2026) e andava sempre in timeout: usare la GET, che risponde
-   in ~0,5 s. OpenTopoData gratis limita ~1 richiesta/secondo: se
-   risponde 429 o lento, riproviamo una volta dopo una pausa. */
+/* Quote: PRIMA Open-Meteo (Copernicus DEM 90 m, CORS *, fino a 100
+   punti in una richiesta, risposta {"elevation":[...]}).
+   Verificato 22/12/2026: OpenTopoData NON manda l'header CORS, quindi
+   dal browser la fetch viene bloccata sempre (dal terminale invece
+   risponde: è questo che ingannava). open-elevation ha CORS ma la
+   quota anonima gratuita si esaurisce (429 quota_exceeded).
+   Ordine: Open-Meteo (retry 1) -> open-elevation GET -> OpenTopoData. */
 function elevParse(j,points){
   if(!j||!j.results||j.results.length!==points.length)throw new Error('risposta quote incompleta');
   return j.results.map(function(r){return (r.elevation==null?null:+r.elevation);});
 }
+var elevCache={};
 function fetchElevations(points){
+  var key=points.map(function(p){return p.lat.toFixed(5)+','+p.lng.toFixed(5);}).join('|');
+  if(elevCache[key])return Promise.resolve(elevCache[key].slice());
   var locs=points.map(function(p){return p.lat.toFixed(6)+','+p.lng.toFixed(6);}).join('|');
-  function topo(){
-    return fetchJsonTimeout('https://api.opentopodata.org/v1/srtm90m?locations='+encodeURIComponent(locs),null,9000)
-      .then(function(j){return elevParse(j,points);});
+  function meteo(){
+    var lats=points.map(function(p){return p.lat.toFixed(6);}).join(',');
+    var lngs=points.map(function(p){return p.lng.toFixed(6);}).join(',');
+    return fetchJsonTimeout('https://api.open-meteo.com/v1/elevation?latitude='+lats+'&longitude='+lngs,null,9000)
+      .then(function(j){
+        if(!j||!j.elevation||j.elevation.length!==points.length)throw new Error('risposta quote incompleta');
+        return j.elevation.map(function(v){return v==null?null:+v;});
+      });
   }
   function openElev(){
     return fetchJsonTimeout('https://api.open-elevation.com/api/v1/lookup?locations='+encodeURIComponent(locs),null,15000)
       .then(function(j){return elevParse(j,points);});
   }
-  return topo().catch(function(){
-    return new Promise(function(r){setTimeout(r,1200);}).then(topo);
-  }).catch(openElev).catch(function(){
-    return new Promise(function(r){setTimeout(r,1500);}).then(openElev);
-  });
+  function topo(){
+    return fetchJsonTimeout('https://api.opentopodata.org/v1/srtm90m?locations='+encodeURIComponent(locs),null,9000)
+      .then(function(j){return elevParse(j,points);});
+  }
+  function pause(ms){return new Promise(function(r){setTimeout(r,ms);});}
+  return meteo().catch(function(){return pause(1000).then(meteo);})
+    .catch(openElev).catch(topo)
+    .then(function(e){elevCache[key]=e.slice();return e;});
 }
 var elevSubStateEl=document.getElementById('elevSubState');
 var elevSubSeq=0, elevSubLastKey='';
