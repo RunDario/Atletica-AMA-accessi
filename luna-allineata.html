@@ -95,6 +95,14 @@
   #svMoon .lab{font-size:1rem;font-weight:800;background:rgba(0,0,0,.78);border:2px solid rgba(250,204,21,.9);
     border-radius:10px;padding:5px 9px;display:inline-block;margin-top:4px}
   #svMoon.edge .ico{opacity:1;font-size:4.5rem;animation:pulse 1s infinite alternate}
+  #svSun{position:absolute;transform:translate(-50%,-50%);text-align:center;pointer-events:none;z-index:7;width:190px;
+    color:#fff;text-shadow:0 1px 4px #000,0 0 8px #000}
+  #svSun .ico{font-size:3.6rem;line-height:1;display:block;
+    filter:drop-shadow(0 0 16px rgba(249,115,22,1)) drop-shadow(0 0 36px rgba(249,115,22,.85))}
+  #svSun .lab{font-size:.95rem;font-weight:800;background:rgba(0,0,0,.78);border:2px solid rgba(249,115,22,.95);
+    border-radius:10px;padding:4px 8px;display:inline-block;margin-top:3px}
+  #svSun.edge .ico{animation:pulse 1s infinite alternate}
+  #arSun .ico{filter:drop-shadow(0 0 12px rgba(249,115,22,1))}
   #svSubMark{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);z-index:3;pointer-events:none;
     color:#fff;text-shadow:0 1px 4px #000;font-size:1.5rem;text-align:center}
   #svBottom{position:absolute;left:0;right:0;bottom:0;z-index:5;color:#fff;
@@ -113,7 +121,7 @@
 <body>
 <header>
   <h1>🌕 Luna Allineata</h1>
-  <p>Metti il fotografo e il soggetto sulla mappa, sposta la linea del tempo e trova quando la Luna sorge proprio dietro al monumento o al paese.</p>
+  <p>Metti il fotografo e il soggetto sulla mappa, sposta la linea del tempo e trova quando la Luna o il Sole sorgono proprio dietro al monumento o al paese.</p>
 </header>
 
 <div id="map"></div>
@@ -127,13 +135,13 @@
       <button id="btnCam" class="blue">📷 Posiziona FOTOGRAFO</button>
       <button id="btnSub" class="orange">🏰 Posiziona SOGGETTO</button>
       <button id="btnGeo">📍 La mia posizione</button>
-      <button id="btnSV" class="primary">🌕 Street View + Luna</button>
+      <button id="btnSV" class="primary">🌕 Street View + Luna e Sole</button>
       <button id="btnStreet">👀 Street View (esterno)</button>
       <button id="btnAR" class="primary">📱 Fotocamera AR</button>
     </div>
     <p class="hint">🌕 <b>Street View + Luna:</b> vedi il monumento o la collina da Street View, poi <b>trascina la linea del tempo in basso con il dito</b> e guarda la Luna sorgere: così trovi la posizione esatta da cui fotografare.</p>
     <p class="hint">📱 <b>Fotocamera AR:</b> inquadra il monumento con la fotocamera del telefono: vedrai dove sarà la Luna 🌕 all'ora scelta e la direzione del soggetto 🏰, come in PhotoPills. Funziona solo su <b>HTTPS</b> (GitHub Pages va bene) e l'iPhone chiederà il permesso per fotocamera e bussola. Se la Luna disegnata è spostata rispetto a quella vera, correggila con i due cursori in basso (sinistra/destra e alto/basso).</p>
-    <p class="hint">Tocca un pulsante e poi tocca la mappa per mettere il segnaposto, oppure trascina i segnaposti: <b style="color:var(--blue)">blu = fotografo</b>, <b style="color:var(--orange)">arancione = soggetto</b> (monumento/paese). La linea gialla mostra la direzione della Luna all'ora scelta.</p>
+    <p class="hint">Tocca un pulsante e poi tocca la mappa per mettere il segnaposto, oppure trascina i segnaposti: <b style="color:var(--blue)">blu = fotografo</b>, <b style="color:var(--orange)">arancione = soggetto</b> (monumento/paese). La linea gialla mostra la direzione della Luna e quella arancione del Sole all'ora scelta.</p>
     <div class="grid">
       <div class="stat"><div class="v" id="dist">–</div><div class="k">Distanza fotografo → soggetto</div></div>
       <div class="stat"><div class="v" id="bearing">–</div><div class="k">Direzione del soggetto (azimut)</div></div>
@@ -159,13 +167,21 @@
       <div class="stat"><div class="v" id="moonAlt">–</div><div class="k">Altezza Luna</div></div>
       <div class="stat"><div class="v" id="moonIll">–</div><div class="k">Luna illuminata</div></div>
       <div class="stat"><div class="v" id="diff">–</div><div class="k">Scarto dal soggetto</div></div>
-      <div class="stat"><div class="v" id="riseSet">–</div><div class="k">Sorge / tramonta</div></div>
+      <div class="stat"><div class="v" id="riseSet">–</div><div class="k">Luna sorge / tramonta</div></div>
+      <div class="stat"><div class="v" id="sunAz">–</div><div class="k">☀️ Azimut Sole</div></div>
+      <div class="stat"><div class="v" id="sunAlt">–</div><div class="k">☀️ Altezza Sole</div></div>
+      <div class="stat"><div class="v" id="sunRiseSet">–</div><div class="k">☀️ Alba / tramonto</div></div>
     </div>
   </div>
 
   <div class="card">
+    <div class="row" role="group" aria-label="Cerca allineamento Luna o Sole" style="margin-bottom:10px">
+      <b>Cerca:</b>
+      <button id="searchMoon" class="active">🌕 Luna</button>
+      <button id="searchSun">☀️ Sole</button>
+    </div>
     <button id="btnSearch" class="primary" style="width:100%;font-size:1.15rem">🔎 Cerca allineamento nei prossimi 60 giorni</button>
-    <p class="hint">Cerca i momenti in cui la Luna è quasi piena (oltre l'85%), bassa sull'orizzonte (tra −1° e 12°) e allineata con il soggetto. Tocca un risultato per saltare a quel giorno e ora.</p>
+    <p class="hint">Luna: quasi piena (oltre l'85%), bassa sull'orizzonte (tra −1° e 12°) e allineata con il soggetto. Sole: alba o tramonto allineati con il soggetto, stessa altezza bassa. Tocca un risultato per saltare a quel giorno e ora.</p>
     <div id="results"></div>
   </div>
 
@@ -180,6 +196,7 @@
   <div id="svCross">＋</div>
   <div id="svSubMark">🏰<br><span style="font-size:.8rem;font-weight:700;background:rgba(0,0,0,.55);border-radius:8px;padding:2px 6px">soggetto</span></div>
   <div id="svMoon"><span class="ico">🌕</span><span class="lab" id="svMoonLab">Luna</span></div>
+  <div id="svSun"><span class="ico">☀️</span><span class="lab" id="svSunLab">Sole</span></div>
   <div id="svOff"></div>
   <div id="svBadge">✨ ALLINEAMENTO! Luna dietro al soggetto ✨</div>
   <div id="svTop">
@@ -196,7 +213,7 @@
       <span id="svClock">--:--</span>
       <span id="svInfo"></span>
     </div>
-    <label for="svTime">👇 Trascina il tempo con il dito e guarda la Luna sorgere</label>
+    <label for="svTime">👇 Trascina il tempo con il dito e guarda Luna 🌕 e Sole ☀️ muoversi</label>
     <input type="range" id="svTime" min="0" max="1439" step="1" value="1050" aria-label="Ora del giorno in Street View">
     <div class="svBtns">
       <span>Ruota la vista:</span>
@@ -216,6 +233,7 @@
   <video id="arVideo" autoplay playsinline muted></video>
   <div id="arCross">＋</div>
   <div class="arMarker" id="arMoon"><span class="ico">🌕</span><span class="lab" id="arMoonLab">Luna</span></div>
+  <div class="arMarker" id="arSun"><span class="ico">☀️</span><span class="lab" id="arSunLab">Sole</span></div>
   <div class="arMarker" id="arSub"><span class="ico">🏰</span><span class="lab" id="arSubLab">Soggetto</span></div>
   <div id="arTop">
     <span id="arHeading">🧭 Bussola: —</span>
@@ -275,6 +293,7 @@ var camMarker=L.marker(camPos,{draggable:true,icon:pinIcon('#3b82f6'),title:'Fot
 var subMarker=L.marker(subPos,{draggable:true,icon:pinIcon('#f97316'),title:'Soggetto'}).addTo(map).bindTooltip('🏰 Soggetto');
 var line=L.polyline([camPos,subPos],{color:'#f97316',weight:3,dashArray:'6 6'}).addTo(map);
 var moonRay=L.polyline([camPos,camPos],{color:'#facc15',weight:4}).addTo(map);
+var sunRay=L.polyline([camPos,camPos],{color:'#f97316',weight:4,dashArray:'2 8'}).addTo(map);
 
 var mode=null; // 'cam' | 'sub'
 var btnCam=document.getElementById('btnCam'), btnSub=document.getElementById('btnSub');
@@ -323,6 +342,10 @@ function moonAt(date,lat,lng){
   var ill=SunCalc.getMoonIllumination(date);
   return {az:(p.azimuth*R2D+180)%360, alt:p.altitude*R2D, ill:ill.fraction*100};
 }
+function sunAt(date,lat,lng){
+  var p=SunCalc.getPosition(date,lat,lng);
+  return {az:(p.azimuth*R2D+180)%360, alt:p.altitude*R2D};
+}
 function angDiff(a,b){var d=Math.abs(a-b)%360;return d>180?360-d:d;}
 function fmtTime(d){return d?pad(d.getHours())+':'+pad(d.getMinutes()):'—';}
 function destPoint(a,azDeg,distM){
@@ -332,7 +355,7 @@ function destPoint(a,azDeg,distM){
   return L.latLng(la2*R2D,lo2*R2D);
 }
 
-var state={moonAz:0,moonAlt:0,moonIll:0,brg:0,needAlt:0,date:new Date()};
+var state={moonAz:0,moonAlt:0,moonIll:0,sunAz:0,sunAlt:0,brg:0,needAlt:0,date:new Date()};
 function update(){
   var cam=camMarker.getLatLng(), sub=subMarker.getLatLng();
   var dist=cam.distanceTo(sub), brg=bearingDeg(cam,sub);
@@ -342,10 +365,13 @@ function update(){
   var date=selectedDate();
   var m=moonAt(date,cam.lat,cam.lng);
   var times=SunCalc.getMoonTimes(date,cam.lat,cam.lng);
+  var sun=sunAt(date,cam.lat,cam.lng);
+  var sunTimes=SunCalc.getTimes(date,cam.lat,cam.lng);
   var diff=angDiff(m.az,brg);
 
   line.setLatLngs([cam,sub]);
   moonRay.setLatLngs([cam,destPoint(cam,m.az,Math.max(dist*1.6,1500))]);
+  sunRay.setLatLngs([cam,destPoint(cam,sun.az,Math.max(dist*1.6,1500))]);
 
   document.getElementById('clock').textContent=pad(date.getHours())+':'+pad(date.getMinutes());
   document.getElementById('dist').textContent=dist>=1000?(dist/1000).toFixed(2).replace('.',',')+' km':Math.round(dist)+' m';
@@ -356,8 +382,11 @@ function update(){
   document.getElementById('moonIll').textContent=Math.round(m.ill)+'%';
   document.getElementById('diff').textContent=diff.toFixed(1).replace('.',',')+'°';
   document.getElementById('riseSet').textContent=fmtTime(times.rise)+' / '+fmtTime(times.set);
+  document.getElementById('sunAz').textContent=Math.round(sun.az)+'° '+compass(sun.az);
+  document.getElementById('sunAlt').textContent=sun.alt.toFixed(1).replace('.',',')+'°';
+  document.getElementById('sunRiseSet').textContent=fmtTime(sunTimes.sunrise)+' / '+fmtTime(sunTimes.sunset);
   document.getElementById('badge').classList.toggle('on',diff<=1&&m.alt>=0&&m.alt<=10);
-  state={moonAz:m.az,moonAlt:m.alt,moonIll:m.ill,brg:brg,needAlt:needAlt,date:date};
+  state={moonAz:m.az,moonAlt:m.alt,moonIll:m.ill,sunAz:sun.az,sunAlt:sun.alt,brg:brg,needAlt:needAlt,date:date};
   if(typeof renderSV==='function'&&svOpen)renderSV();
 }
 
@@ -379,6 +408,16 @@ document.getElementById('btnStreet').onclick=function(){
   window.open('https://www.google.com/maps/@?api=1&map_action=pano&viewpoint='+cam.lat+','+cam.lng,'_blank');
 };
 
+var searchBody='moon';
+var searchMoonBtn=document.getElementById('searchMoon'), searchSunBtn=document.getElementById('searchSun');
+function setSearchBody(b){
+  searchBody=b;
+  searchMoonBtn.classList.toggle('active',b==='moon');
+  searchSunBtn.classList.toggle('active',b==='sun');
+  document.getElementById('results').innerHTML='';
+}
+searchMoonBtn.onclick=function(){setSearchBody('moon');};
+searchSunBtn.onclick=function(){setSearchBody('sun');};
 document.getElementById('btnSearch').onclick=function(){
   var cam=camMarker.getLatLng(), sub=subMarker.getLatLng();
   var brg=bearingDeg(cam,sub);
@@ -389,27 +428,28 @@ document.getElementById('btnSearch').onclick=function(){
     var stepMs=2*60*1000, end=start.getTime()+60*24*3600*1000;
     var best=null;
     for(var t=start.getTime();t<end;t+=stepMs){
-      var d=new Date(t), m=moonAt(d,cam.lat,cam.lng);
+      var d=new Date(t);
+      var m=searchBody==='sun'?sunAt(d,cam.lat,cam.lng):moonAt(d,cam.lat,cam.lng);
       var diff=angDiff(m.az,brg);
-      var ok=m.ill>85&&m.alt>=-1&&m.alt<=12&&diff<=1.5;
+      var ok=m.alt>=-1&&m.alt<=12&&diff<=1.5&&(searchBody==='sun'||m.ill>85);
       if(ok){
-        var score=diff+Math.abs(m.alt-3)*0.08+(100-m.ill)*0.01;
-        if(!best||score<best.score)best={date:d,score:score,diff:diff,alt:m.alt,ill:m.ill};
+        var score=diff+Math.abs(m.alt-3)*0.08+(searchBody==='sun'?0:(100-m.ill)*0.01);
+        if(!best||score<best.score)best={date:d,score:score,diff:diff,alt:m.alt,ill:m.ill||0};
       }else if(best){hits.push(best);best=null;}
     }
     if(best)hits.push(best);
     hits.sort(function(a,b){return a.score-b.score;});
     hits=hits.slice(0,20).sort(function(a,b){return a.date-b.date;});
     if(!hits.length){
-      box.innerHTML='<p class="hint">Nessun allineamento trovato nei prossimi 60 giorni con questa posizione. Prova a spostare il fotografo più a ovest (per la Luna che sorge a est) o più a est (per la Luna che tramonta a ovest), oppure cambia soggetto.</p>';
+      box.innerHTML='<p class="hint">Nessun allineamento trovato nei prossimi 60 giorni con questa posizione. Prova a spostare il fotografo più a ovest (per sorgere a est) o più a est (per tramonto a ovest), oppure cambia soggetto.</p>';
       return;
     }
     box.innerHTML='';
     var giorni=['domenica','lunedì','martedì','mercoledì','giovedì','venerdì','sabato'];
     hits.forEach(function(h){
       var b=document.createElement('button');
-      b.textContent='🌕 '+giorni[h.date.getDay()]+' '+h.date.getDate()+'/'+(h.date.getMonth()+1)+'/'+h.date.getFullYear()
-        +' alle '+fmtTime(h.date)+' — Luna '+Math.round(h.ill)+'%, altezza '+h.alt.toFixed(1).replace('.',',')+'°, scarto '+h.diff.toFixed(1).replace('.',',')+'°';
+      b.textContent=(searchBody==='sun'?'☀️ ':'🌕 ')+giorni[h.date.getDay()]+' '+h.date.getDate()+'/'+(h.date.getMonth()+1)+'/'+h.date.getFullYear()
+        +' alle '+fmtTime(h.date)+' — '+(searchBody==='sun'?'Sole':'Luna '+Math.round(h.ill)+'%')+', altezza '+h.alt.toFixed(1).replace('.',',')+'°, scarto '+h.diff.toFixed(1).replace('.',',')+'°';
       b.onclick=function(){setDateTime(h.date);update();window.scrollTo({top:0,behavior:'smooth'});};
       box.appendChild(b);
     });
@@ -419,7 +459,7 @@ document.getElementById('btnSearch').onclick=function(){
 
 /* ============ Street View + Luna ============ */
 var svEl=document.getElementById('sv'), svFrame=document.getElementById('svFrame');
-var svMoon=document.getElementById('svMoon'), svOpen=false, svHeading=60, svPitch=5;
+var svMoon=document.getElementById('svMoon'), svSun=document.getElementById('svSun'), svOpen=false, svHeading=60, svPitch=5;
 var svPlayTimer=null, svReloadTimer=null;
 function svEmbedUrl(){
   var cam=camMarker.getLatLng();
@@ -446,8 +486,9 @@ function renderSV(){
   document.getElementById('svDate').textContent=giorni[d.getDay()]+' '+d.getDate()+'/'+(d.getMonth()+1)+'/'+d.getFullYear();
   document.getElementById('svRise').textContent='🌅 sorge '+fmtTime(times.rise);
   document.getElementById('svClock').textContent=fmtTime(d);
-  document.getElementById('svInfo').textContent='Luna az '+Math.round(state.moonAz)+'° · alt '
-    +state.moonAlt.toFixed(1).replace('.',',')+'° · '+Math.round(state.moonIll)+'% illuminata';
+  document.getElementById('svInfo').textContent='🌕 az '+Math.round(state.moonAz)+'° alt '
+    +state.moonAlt.toFixed(1).replace('.',',')+'° · ☀️ az '+Math.round(state.sunAz)+'° alt '
+    +state.sunAlt.toFixed(1).replace('.',',')+'°';
   var st=document.getElementById('svTime');
   if(+st.value!==+timeEl.value)st.value=timeEl.value;
   // Proiezione marcatore: campo visivo Street View ~75° orizzontale, ~50° verticale
@@ -476,6 +517,19 @@ function renderSV(){
   document.getElementById('svMoonLab').textContent=arrow+'Luna '+fmtTime(d)
     +' · az '+Math.round(state.moonAz)+'° · alt '+state.moonAlt.toFixed(1).replace('.',',')
     +'° · '+Math.round(state.moonIll)+'%';
+  // Marcatore Sole: stessa proiezione, sempre visibile, mai sotto le barre
+  var sAz=signedDiff(state.sunAz,svHeading), sAlt=state.sunAlt-svPitch;
+  var sx=50+(sAz/75)*100, sy=42-(sAlt/50)*100;
+  var sArrow='';
+  if(sAz<-37)sArrow+='◀ '; if(sAz>37)sArrow+='▶ ';
+  if(sAlt>20)sArrow+='▲ '; if(state.sunAlt<-2)sArrow+='▼ sotto l\'orizzonte ';
+  svSun.style.display='block';
+  svSun.style.left=Math.min(86,Math.max(14,sx))+'%';
+  svSun.style.top=Math.min(60,Math.max(20,sy))+'%';
+  svSun.classList.toggle('edge',Math.abs(sAz)>37||sy<14||sy>62||state.sunAlt<-2);
+  svSun.style.opacity=state.sunAlt<-2?'.75':'1';
+  document.getElementById('svSunLab').textContent=sArrow+'Sole '+fmtTime(d)
+    +' · az '+Math.round(state.sunAz)+'° · alt '+state.sunAlt.toFixed(1).replace('.',',')+'°';
   // Marcatore soggetto: visibile solo se circa nella direzione guardata
   var dSub=signedDiff(state.brg,svHeading);
   var sm=document.getElementById('svSubMark');
@@ -483,8 +537,12 @@ function renderSV(){
     sm.style.display=''; sm.style.left=(50+(dSub/75)*100)+'%';
   }else sm.style.display='none';
   var diff=angDiff(state.moonAz,state.brg);
-  document.getElementById('svBadge').classList.toggle('on',
-    diff<=1&&state.moonAlt>=0&&state.moonAlt<=10);
+  var sunDiff=angDiff(state.sunAz,state.brg);
+  var moonAlign=diff<=1&&state.moonAlt>=0&&state.moonAlt<=10;
+  var sunAlign=sunDiff<=1&&state.sunAlt>=0&&state.sunAlt<=10;
+  document.getElementById('svBadge').textContent=sunAlign&&!moonAlign
+    ?'✨ ALLINEAMENTO! Sole dietro al soggetto ✨':'✨ ALLINEAMENTO! Luna dietro al soggetto ✨';
+  document.getElementById('svBadge').classList.toggle('on',moonAlign||sunAlign);
 }
 function svStopPlay(){
   if(svPlayTimer){clearInterval(svPlayTimer);svPlayTimer=null;
@@ -534,7 +592,7 @@ document.getElementById('svPlay').onclick=function(){
 
 /* ============ Fotocamera AR (stile PhotoPills) ============ */
 var arEl=document.getElementById('ar'), arVideo=document.getElementById('arVideo');
-var arMoon=document.getElementById('arMoon'), arSub=document.getElementById('arSub');
+var arMoon=document.getElementById('arMoon'), arSun=document.getElementById('arSun'), arSub=document.getElementById('arSub');
 var arHeadingEl=document.getElementById('arHeading'), arMsg=document.getElementById('arMsg');
 var arCalXEl=document.getElementById('arCalX'), arCalXVal=document.getElementById('arCalXVal');
 var arCalYEl=document.getElementById('arCalY'), arCalYVal=document.getElementById('arCalYVal');
@@ -616,15 +674,18 @@ function arLoop(){
   var eff=(heading===null?null:(heading+360)%360);
   if(eff===null){
     arHeadingEl.textContent='🧭 Bussola: in attesa… muovi il telefono a forma di 8';
-    arMoon.style.display='none'; arSub.style.display='none';
+    arMoon.style.display='none'; arSun.style.display='none'; arSub.style.display='none';
   }else{
     arHeadingEl.textContent='🧭 Bussola: '+Math.round(eff)+'° '+compass(eff);
-    arMoon.style.display=''; arSub.style.display='';
+    arMoon.style.display=''; arSun.style.display=''; arSub.style.display='';
     var aM=placeMarker(arMoon,state.moonAz,state.moonAlt,eff);
+    var aSun=placeMarker(arSun,state.sunAz,state.sunAlt,eff);
     var aS=placeMarker(arSub,state.brg,state.needAlt,eff);
     document.getElementById('arMoonLab').textContent=aM+'Luna '+fmtTime(state.date)
       +' · az '+Math.round(state.moonAz)+'° · alt '+state.moonAlt.toFixed(1).replace('.',',')
       +'° · '+Math.round(state.moonIll)+'%';
+    document.getElementById('arSunLab').textContent=aSun+'Sole '+fmtTime(state.date)
+      +' · az '+Math.round(state.sunAz)+'° · alt '+state.sunAlt.toFixed(1).replace('.',',')+'°';
     document.getElementById('arSubLab').textContent=aS+'Soggetto · az '+Math.round(state.brg)+'°';
   }
   document.getElementById('arClock').textContent=fmtTime(state.date);
