@@ -164,11 +164,21 @@
     <input type="range" id="invDist" min="100" max="5000" step="50" value="1000" aria-label="Distanza dal soggetto in metri">
     <button id="btnWhereNow" class="primary" style="width:100%;font-size:1.25rem;padding:16px;margin-bottom:10px">📍 Dimmi dove andare a quest'ora</button>
     <p id="whereNowOut" style="display:none;font-size:1.15rem;font-weight:700;margin:0 0 12px"></p>
+    <div class="row" style="margin-bottom:8px">
+      <div><label for="elevSub">⛰ Quota soggetto (m sul mare)</label><input type="number" id="elevSub" step="1" placeholder="auto dal terreno" style="width:150px"></div>
+      <button id="btnElevAuto" type="button">↺ quota auto</button>
+      <div><label for="elevCam">Quota fotografo (vuoto = terreno)</label><input type="number" id="elevCam" step="1" placeholder="auto dal terreno" style="width:150px"></div>
+    </div>
+    <p class="hint" style="margin-top:0">Quota soggetto: viene letta dal terreno sotto il segnaposto arancione, ma puoi correggerla tu (es. piazza di Potenza Picena <b>230</b>). Se la scrivi a mano resta quella. Quota fotografo: lasciala vuota e l'app usa la quota vera del terreno lungo la linea; scrivila solo se vuoi forzarla.</p>
+    <button id="btnElev" class="primary" style="width:100%;font-size:1.25rem;padding:16px;margin-bottom:10px">⛰ Calcola punto esatto con altitudine</button>
+    <p id="elevOut" style="display:none;font-size:1.15rem;font-weight:700;margin:0 0 10px"></p>
+    <div id="elevResults"></div>
+    <div id="elevProfile"></div>
     <button id="btnClearInv" style="width:100%;font-size:1.15rem;padding:14px;margin-bottom:12px">🧹 Pulisci mappa / Ripristina</button>
     <label id="simRow" for="simToggle"><input type="checkbox" id="simToggle"> ▶ Simulazione: trascina il tempo sulla mappa</label>
     <p class="hint" style="margin-top:2px">Con la simulazione accesa il soggetto resta fermo: trascina la <b>linea del tempo in basso sulla mappa</b> e la <b>linea fucsia</b> e la tua <b>posizione blu</b> si spostano in diretta, senza scorrere la pagina. Se trascini tu il segnaposto blu, la simulazione si spegne da sola.</p>
     <button id="btnInverse" style="width:100%;font-size:1.15rem">🎯 Oppure: calcola linea e orari dei prossimi giorni</button>
-    <p class="hint">Cerca dal giorno scelto in alto per i 30 giorni successivi, con Luna quasi piena (oltre l'85%) o Sole bassi sull'orizzonte (altezza tra 0° e 12°). Tocca un risultato per vedere linea, posizione e orario sulla mappa. Attenzione: <b>altezze del terreno, colline e ostacoli non sono considerati</b>: la linea è geometrica, verifica sul posto che la visuale sia libera.</p>
+    <p class="hint">Cerca dal giorno scelto in alto per i 30 giorni successivi, con Luna quasi piena (oltre l'85%) o Sole bassi sull'orizzonte (altezza tra 0° e 12°). Tocca un risultato per vedere linea, posizione e orario sulla mappa. Qui la linea è geometrica: per tenere conto di <b>colline e quota del terreno</b> usa <b>⛰ Calcola punto esatto con altitudine</b> qui sopra. Ostacoli (case, alberi) restano da verificare sul posto.</p>
     <div id="invResults"></div>
   </div>
 
@@ -555,6 +565,10 @@ function clearInverse(skipUpdate){
   if(box)box.innerHTML='';
   var res=document.getElementById('results');
   if(res)res.innerHTML='';
+  ['elevOut','elevResults','elevProfile'].forEach(function(id){
+    var el=document.getElementById(id);
+    if(el){el.innerHTML='';if(id==='elevOut')el.style.display='none';}
+  });
   if(appMode==='subject')camShown=false;
   applyVisibility();
   updateClearInvBtn();
@@ -693,6 +707,242 @@ document.getElementById('btnInverse').onclick=function(){
     else applyInverse(hits[0],firstBtn);
   },30);
 };
+
+
+/* ============ Punto esatto con altitudine del terreno ============
+   Triangolo: soggetto a quota Qs, fotografo sul terreno a quota Qf a
+   distanza D. La Luna deve stare ad altezza atan((Qs-Qf)/D) e in azimut
+   opposto al fotografo rispetto al soggetto. Muovendosi avanti/indietro
+   lungo la linea cambia Qf (collina), quindi cambiano altezza necessaria,
+   ora e punto esatto: per questo campioniamo le quote lungo la linea. */
+var elevSubEl=document.getElementById('elevSub'), elevCamEl=document.getElementById('elevCam');
+var elevSubManual=false;
+elevSubEl.addEventListener('input',function(){elevSubManual=elevSubEl.value!=='';});
+function fmtNum(x,dec){return x.toFixed(dec).replace('.',',');}
+function elevRequired(subAlt,groundAlt,distM){return Math.atan2(subAlt-groundAlt,distM)*R2D;}
+function bodyAt(date,lat,lng){return invBody==='sun'?sunAt(date,lat,lng):moonAt(date,lat,lng);}
+function fetchJsonTimeout(url,opts,ms){
+  return new Promise(function(resolve,reject){
+    var ctrl=(typeof AbortController!=='undefined')?new AbortController():null;
+    var timer=setTimeout(function(){if(ctrl)ctrl.abort();reject(new Error('timeout'));},ms||9000);
+    if(ctrl){opts=opts||{};opts.signal=ctrl.signal;}
+    fetch(url,opts).then(function(r){
+      clearTimeout(timer);
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      return r.json();
+    }).then(resolve,reject);
+  });
+}
+/* Quote da OpenTopoData (SRTM90, CORS ok), ripiego open-elevation. */
+function fetchElevations(points){
+  var locs=points.map(function(p){return p.lat.toFixed(6)+','+p.lng.toFixed(6);}).join('|');
+  return fetchJsonTimeout('https://api.opentopodata.org/v1/srtm90m?locations='+encodeURIComponent(locs),null,9000)
+  .then(function(j){
+    if(!j||!j.results||j.results.length!==points.length)throw new Error('risposta quote incompleta');
+    return j.results.map(function(r){return (r.elevation==null?null:+r.elevation);});
+  }).catch(function(){
+    return fetchJsonTimeout('https://api.open-elevation.com/api/v1/lookup',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({locations:points.map(function(p){return {latitude:p.lat,longitude:p.lng};})})
+    },12000).then(function(j){
+      if(!j||!j.results||j.results.length!==points.length)throw new Error('risposta quote incompleta');
+      return j.results.map(function(r){return (r.elevation==null?null:+r.elevation);});
+    });
+  });
+}
+function refreshSubjectElevation(){
+  var sub=subMarker.getLatLng();
+  return fetchElevations([sub]).then(function(e){
+    if(e[0]!=null&&!elevSubManual)elevSubEl.value=Math.round(e[0]);
+    return e[0];
+  });
+}
+document.getElementById('btnElevAuto').onclick=function(){
+  elevSubManual=false; elevSubEl.value='';
+  refreshSubjectElevation().catch(function(){
+    var out=document.getElementById('elevOut');
+    out.textContent='⚠️ Non riesco a leggere la quota del terreno (connessione o servizio quote non risponde). Scrivi tu la quota del soggetto, es. 230.';
+    out.style.display='block';
+  });
+};
+/* Passaggio (sorgere o tramonto) del giorno scelto più vicino all'ora scelta:
+   minuti in cui l'altezza del corpo è tra -2° e 20°. */
+function elevPassage(sub){
+  var base=selectedDate(); base.setHours(0,0,0,0);
+  var selMin=+timeEl.value, runs=[], run=null;
+  for(var min=0;min<=1439;min++){
+    var d=new Date(base.getTime()+min*60000);
+    var m=bodyAt(d,sub.lat,sub.lng);
+    if(m.alt>=-2&&m.alt<=20){if(!run)run={from:min,to:min};else run.to=min;}
+    else if(run){runs.push(run);run=null;}
+  }
+  if(run)runs.push(run);
+  if(!runs.length)return null;
+  runs.sort(function(a,b){
+    function dist(r){return selMin<r.from?r.from-selMin:(selMin>r.to?selMin-r.to:0);}
+    return dist(a)-dist(b);
+  });
+  return {base:base,from:Math.max(0,runs[0].from-30),to:Math.min(1439,runs[0].to+30)};
+}
+/* Istante in [from,to] in cui altezza reale = altezza necessaria (interpolato). */
+function elevCrossing(sub,pass,reqAlt,nearMin){
+  var prev=null,best=null;
+  for(var min=pass.from;min<=pass.to;min++){
+    var d=new Date(pass.base.getTime()+min*60000);
+    var m=bodyAt(d,sub.lat,sub.lng);
+    var diff=m.alt-reqAlt;
+    if(prev&&((prev.diff<=0&&diff>=0)||(prev.diff>=0&&diff<=0))&&diff!==prev.diff){
+      var f=prev.diff/(prev.diff-diff);
+      var tMin=prev.min+f;
+      var td=new Date(pass.base.getTime()+tMin*60000);
+      var tm=bodyAt(td,sub.lat,sub.lng);
+      var cand={date:td,min:tMin,az:tm.az,alt:tm.alt,ill:tm.ill||0};
+      if(!best||Math.abs(tMin-nearMin)<Math.abs(best.min-nearMin))best=cand;
+    }
+    prev={min:min,diff:diff};
+  }
+  return best;
+}
+function applyElevPoint(h,btn){
+  var sub=subMarker.getLatLng();
+  var camBrg=(h.az+180)%360;
+  var camPt=destPoint(sub,camBrg,h.dist);
+  simSet(false);
+  revealCam();
+  camMarker.setLatLng(camPt);
+  var pts=[destPoint(sub,camBrg,h.dist*1.45),destPoint(sub,h.az,Math.max(300,h.dist*0.45))];
+  invLineCase.setLatLngs(pts); invLine.setLatLngs(pts);
+  setDateTime(h.date); update();
+  map.fitBounds(L.latLngBounds([camPt,sub]).pad(0.25));
+  var name=invBody==='sun'?'Sole':'Luna';
+  var distTxt=h.dist>=1000?fmtNum(h.dist/1000,2)+' km':Math.round(h.dist)+' m';
+  var out=document.getElementById('elevOut');
+  out.textContent='⛰ Vai qui alle '+fmtTime(h.date)+': '+distTxt+' dal soggetto verso '
+    +compass(camBrg)+' ('+Math.round(camBrg)+'°), quota terreno '+Math.round(h.ground)+' m'
+    +' — '+name+' altezza necessaria '+fmtNum(h.req,1)+'°, reale '+fmtNum(h.alt,1)+'°'
+    +(invBody==='sun'?'':', Luna '+Math.round(h.ill)+'%')+'.';
+  out.style.display='block';
+  var box=document.getElementById('elevResults');
+  for(var i=0;i<box.children.length;i++)box.children[i].classList.remove('active');
+  if(btn)btn.classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+document.getElementById('btnElev').onclick=function(){
+  var sub=subMarker.getLatLng();
+  var out=document.getElementById('elevOut'), box=document.getElementById('elevResults'),
+      prof=document.getElementById('elevProfile');
+  var name=invBody==='sun'?'Sole':'Luna';
+  box.innerHTML=''; prof.innerHTML='';
+  out.textContent='⛰ Leggo le quote del terreno lungo la linea e cerco il punto esatto…';
+  out.style.display='block';
+  var pass=elevPassage(sub);
+  if(!pass){
+    out.textContent='⚠️ In questo giorno la '+name+' non passa bassa sull\'orizzonte: cambia giorno.';
+    return;
+  }
+  /* Ora di riferimento del passaggio: altezza vicina a 4°. */
+  var refMin=pass.from, refDiff=1e9;
+  for(var min=pass.from;min<=pass.to;min++){
+    var m0=bodyAt(new Date(pass.base.getTime()+min*60000),sub.lat,sub.lng);
+    if(Math.abs(m0.alt-4)<refDiff){refDiff=Math.abs(m0.alt-4);refMin=min;}
+  }
+  var ref=bodyAt(new Date(pass.base.getTime()+refMin*60000),sub.lat,sub.lng);
+  var camBrg0=(ref.az+180)%360;
+  var dists=[], pts=[sub];
+  for(var i=0;i<40;i++){
+    var d=Math.round(200*Math.pow(25,i/39)); /* 200 m … 5 km, più fitto vicino */
+    dists.push(d); pts.push(destPoint(sub,camBrg0,d));
+  }
+  var manualSub=elevSubEl.value!==''?parseFloat(elevSubEl.value):null;
+  var manualCam=elevCamEl.value!==''?parseFloat(elevCamEl.value):null;
+  fetchElevations(pts).then(function(elevs){
+    return {elevs:elevs,apiOk:true};
+  }).catch(function(){
+    if(manualSub!=null&&manualCam!=null)
+      return {elevs:pts.map(function(){return manualCam;}),apiOk:false};
+    throw new Error('quote non disponibili');
+  }).then(function(res){
+    var elevs=res.elevs;
+    var subAlt=manualSub!=null?manualSub:elevs[0];
+    if(subAlt==null)throw new Error('quota soggetto non disponibile');
+    if(manualSub==null)elevSubEl.value=Math.round(subAlt);
+    var samples=[];
+    dists.forEach(function(d,i){
+      var ground=manualCam!=null?manualCam:elevs[i+1];
+      if(ground==null)return;
+      var req=elevRequired(subAlt,ground,d);
+      if(req<-0.5||req>25)return;
+      var cross=elevCrossing(sub,pass,req,refMin);
+      if(cross)samples.push({dist:d,ground:ground,req:req,date:cross.date,az:cross.az,
+                             alt:cross.alt,ill:cross.ill,min:cross.min});
+    });
+    if(!samples.length){
+      out.textContent='⚠️ Con quota soggetto '+Math.round(subAlt)+' m, in questo giorno la '+name
+        +' non arriva mai all\'altezza necessaria lungo la linea (o ci arriva solo sotto l\'orizzonte). '
+        +'Prova un altro giorno, o controlla la quota del soggetto.';
+      return null;
+    }
+    /* Profilo lungo la linea (un campione su quattro). */
+    var rows=samples.filter(function(_,i){return i%4===0||i===samples.length-1;})
+      .map(function(h){
+        return (h.dist>=1000?fmtNum(h.dist/1000,2)+' km':h.dist+' m')
+          +' · quota '+Math.round(h.ground)+' m · '+name+' a '+fmtNum(h.req,1)+'° alle '+fmtTime(h.date);
+      });
+    prof.innerHTML='<p class="hint"><b>Profilo lungo la linea</b> (soggetto a '+Math.round(subAlt)
+      +' m sul mare'+(res.apiOk?'':', quote manuali: servizio quote non risponde')+'):<br>'
+      +rows.join('<br>')+'</p>';
+    /* Tre punti: quello vicino alla distanza scelta, uno più vicino, uno più lontano. */
+    var want=+invDistEl.value;
+    var sorted=samples.slice().sort(function(a,b){
+      return Math.abs(Math.log(a.dist/want))-Math.abs(Math.log(b.dist/want));
+    });
+    var picks=[sorted[0]];
+    var nearer=samples.filter(function(h){return h.dist<picks[0].dist*0.75;}).pop();
+    var farther=samples.filter(function(h){return h.dist>picks[0].dist*1.35;})[0];
+    if(nearer)picks.push(nearer);
+    if(farther)picks.push(farther);
+    picks.sort(function(a,b){return a.dist-b.dist;});
+    /* Raffina: quota vera ai punti finali (la linea ruota con l'ora),
+       poi ricalcola ora e posizione con l'altezza necessaria corretta. */
+    var finalPts=picks.map(function(h){return destPoint(sub,(h.az+180)%360,h.dist);});
+    var refine=(manualCam!=null||!res.apiOk)?Promise.resolve(null)
+      :fetchElevations(finalPts).catch(function(){return null;});
+    return refine.then(function(realElevs){
+      if(realElevs){
+        picks.forEach(function(h,i){
+          if(realElevs[i]==null)return;
+          h.ground=realElevs[i];
+          h.req=elevRequired(subAlt,h.ground,h.dist);
+          var cross=elevCrossing(sub,pass,h.req,h.min);
+          if(cross){h.date=cross.date;h.az=cross.az;h.alt=cross.alt;h.ill=cross.ill;h.min=cross.min;}
+        });
+      }
+      box.innerHTML='';
+      var firstBtn=null, firstPick=null;
+      picks.forEach(function(h){
+        var b=document.createElement('button');
+        var distTxt=h.dist>=1000?fmtNum(h.dist/1000,2)+' km':h.dist+' m';
+        b.textContent='⛰ Alle '+fmtTime(h.date)+' — '+distTxt+' dal soggetto, quota terreno '
+          +Math.round(h.ground)+' m ('+name+' altezza necessaria '+fmtNum(h.req,1)
+          +'°, reale '+fmtNum(h.alt,1)+'°)';
+        b.onclick=function(){applyElevPoint(h,b);};
+        box.appendChild(b);
+        if(!firstBtn||Math.abs(Math.log(h.dist/want))<Math.abs(Math.log(firstPick.dist/want))){
+          firstBtn=b; firstPick=h;
+        }
+      });
+      applyElevPoint(firstPick,firstBtn);
+    });
+  }).catch(function(){
+    out.textContent='⚠️ Non riesco a leggere le quote del terreno (connessione o servizio quote non risponde). '
+      +'Scrivi a mano quota soggetto (es. 230) e quota fotografo, poi ripremi il tasto: calcolo con quelle.';
+    out.style.display='block';
+  });
+};
+/* Quota soggetto automatica all'avvio e quando sposta il segnaposto
+   (solo se non l'ha scritta a mano). */
+refreshSubjectElevation().catch(function(){});
+subMarker.on('dragend',function(){if(!elevSubManual)refreshSubjectElevation().catch(function(){});});
 
 /* ============ Street View + Luna ============ */
 var svEl=document.getElementById('sv'), svFrame=document.getElementById('svFrame');
