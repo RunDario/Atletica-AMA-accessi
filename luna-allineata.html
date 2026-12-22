@@ -165,7 +165,7 @@
     <button id="btnWhereNow" class="primary" style="width:100%;font-size:1.25rem;padding:16px;margin-bottom:10px">📍 Dimmi dove andare a quest'ora</button>
     <p id="whereNowOut" style="display:none;font-size:1.15rem;font-weight:700;margin:0 0 12px"></p>
     <div class="row" style="margin-bottom:8px">
-      <div><label for="elevSub">⛰ Quota soggetto (m sul mare)</label><input type="number" id="elevSub" step="1" placeholder="auto dal terreno" style="width:150px"></div>
+      <div><label for="elevSub">⛰ Quota soggetto (m sul mare)</label><input type="number" id="elevSub" step="1" placeholder="auto dal terreno" style="width:150px"><div id="elevSubState" style="font-size:.95rem;font-weight:700;margin-top:4px">quota…</div></div>
       <button id="btnElevAuto" type="button">↺ quota auto</button>
       <div><label for="elevCam">Quota fotografo (vuoto = terreno)</label><input type="number" id="elevCam" step="1" placeholder="auto dal terreno" style="width:150px"></div>
     </div>
@@ -717,7 +717,13 @@ document.getElementById('btnInverse').onclick=function(){
    ora e punto esatto: per questo campioniamo le quote lungo la linea. */
 var elevSubEl=document.getElementById('elevSub'), elevCamEl=document.getElementById('elevCam');
 var elevSubManual=false;
-elevSubEl.addEventListener('input',function(){elevSubManual=elevSubEl.value!=='';});
+elevSubEl.addEventListener('input',function(){
+  elevSubManual=elevSubEl.value!=='';
+  var st=document.getElementById('elevSubState');
+  if(st)st.textContent=elevSubManual
+    ?'quota scritta a mano: tocca ↺ quota auto per rileggerla dal terreno'
+    :'quota…';
+});
 function fmtNum(x,dec){return x.toFixed(dec).replace('.',',');}
 function elevRequired(subAlt,groundAlt,distM){return Math.atan2(subAlt-groundAlt,distM)*R2D;}
 function bodyAt(date,lat,lng){return invBody==='sun'?sunAt(date,lat,lng):moonAt(date,lat,lng);}
@@ -733,37 +739,60 @@ function fetchJsonTimeout(url,opts,ms){
     }).then(resolve,reject);
   });
 }
-/* Quote da OpenTopoData (SRTM90, CORS ok), ripiego open-elevation. */
+/* Quote da OpenTopoData (SRTM90, CORS ok), ripiego open-elevation.
+   ATTENZIONE: open-elevation in POST ci mette anche 35 s (verificato
+   22/12/2026) e andava sempre in timeout: usare la GET, che risponde
+   in ~0,5 s. OpenTopoData gratis limita ~1 richiesta/secondo: se
+   risponde 429 o lento, riproviamo una volta dopo una pausa. */
+function elevParse(j,points){
+  if(!j||!j.results||j.results.length!==points.length)throw new Error('risposta quote incompleta');
+  return j.results.map(function(r){return (r.elevation==null?null:+r.elevation);});
+}
 function fetchElevations(points){
   var locs=points.map(function(p){return p.lat.toFixed(6)+','+p.lng.toFixed(6);}).join('|');
-  return fetchJsonTimeout('https://api.opentopodata.org/v1/srtm90m?locations='+encodeURIComponent(locs),null,9000)
-  .then(function(j){
-    if(!j||!j.results||j.results.length!==points.length)throw new Error('risposta quote incompleta');
-    return j.results.map(function(r){return (r.elevation==null?null:+r.elevation);});
-  }).catch(function(){
-    return fetchJsonTimeout('https://api.open-elevation.com/api/v1/lookup',{
-      method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({locations:points.map(function(p){return {latitude:p.lat,longitude:p.lng};})})
-    },12000).then(function(j){
-      if(!j||!j.results||j.results.length!==points.length)throw new Error('risposta quote incompleta');
-      return j.results.map(function(r){return (r.elevation==null?null:+r.elevation);});
-    });
+  function topo(){
+    return fetchJsonTimeout('https://api.opentopodata.org/v1/srtm90m?locations='+encodeURIComponent(locs),null,9000)
+      .then(function(j){return elevParse(j,points);});
+  }
+  function openElev(){
+    return fetchJsonTimeout('https://api.open-elevation.com/api/v1/lookup?locations='+encodeURIComponent(locs),null,15000)
+      .then(function(j){return elevParse(j,points);});
+  }
+  return topo().catch(function(){
+    return new Promise(function(r){setTimeout(r,1200);}).then(topo);
+  }).catch(openElev).catch(function(){
+    return new Promise(function(r){setTimeout(r,1500);}).then(openElev);
   });
 }
-function refreshSubjectElevation(){
+var elevSubStateEl=document.getElementById('elevSubState');
+var elevSubSeq=0, elevSubLastKey='';
+function elevSubState(txt){if(elevSubStateEl)elevSubStateEl.textContent=txt;}
+function refreshSubjectElevation(force){
   var sub=subMarker.getLatLng();
+  var key=sub.lat.toFixed(5)+','+sub.lng.toFixed(5);
+  if(elevSubManual){
+    elevSubState('quota scritta a mano: tocca ↺ quota auto per rileggerla dal terreno');
+    return Promise.resolve(null);
+  }
+  if(!force&&key===elevSubLastKey&&elevSubEl.value!=='')return Promise.resolve(parseFloat(elevSubEl.value));
+  var seq=++elevSubSeq;
+  elevSubState('quota… leggo il terreno');
   return fetchElevations([sub]).then(function(e){
-    if(e[0]!=null&&!elevSubManual)elevSubEl.value=Math.round(e[0]);
+    if(seq!==elevSubSeq)return e[0]; /* risposta vecchia: il pin si è già spostato */
+    if(e[0]==null)throw new Error('quota non disponibile');
+    elevSubLastKey=key;
+    if(!elevSubManual)elevSubEl.value=Math.round(e[0]);
+    elevSubState('quota letta dal terreno ✓');
     return e[0];
+  }).catch(function(err){
+    if(seq===elevSubSeq)
+      elevSubState('⚠️ quota non letta (servizio quote non risponde): sposta il pin o tocca ↺ quota auto, oppure scrivila tu, es. 230');
+    throw err;
   });
 }
 document.getElementById('btnElevAuto').onclick=function(){
-  elevSubManual=false; elevSubEl.value='';
-  refreshSubjectElevation().catch(function(){
-    var out=document.getElementById('elevOut');
-    out.textContent='⚠️ Non riesco a leggere la quota del terreno (connessione o servizio quote non risponde). Scrivi tu la quota del soggetto, es. 230.';
-    out.style.display='block';
-  });
+  elevSubManual=false; elevSubEl.value=''; elevSubLastKey='';
+  refreshSubjectElevation(true).catch(function(){});
 };
 /* Passaggio (sorgere o tramonto) del giorno scelto più vicino all'ora scelta:
    minuti in cui l'altezza del corpo è tra -2° e 20°. */
@@ -939,10 +968,20 @@ document.getElementById('btnElev').onclick=function(){
     out.style.display='block';
   });
 };
-/* Quota soggetto automatica all'avvio e quando sposta il segnaposto
-   (solo se non l'ha scritta a mano). */
-refreshSubjectElevation().catch(function(){});
-subMarker.on('dragend',function(){if(!elevSubManual)refreshSubjectElevation().catch(function(){});});
+/* Quota soggetto automatica all'avvio e a ogni spostamento del
+   segnaposto: trascinamento E tocco sulla mappa (setLatLng). Prima
+   partiva solo a fine trascinamento, col tocco non si aggiornava.
+   Debounce: una sola lettura quando il pin si ferma. */
+refreshSubjectElevation(true).catch(function(){});
+var elevSubTimer=null;
+subMarker.on('move',function(){
+  clearTimeout(elevSubTimer);
+  elevSubTimer=setTimeout(function(){refreshSubjectElevation().catch(function(){});},500);
+});
+subMarker.on('dragend',function(){
+  clearTimeout(elevSubTimer);
+  refreshSubjectElevation().catch(function(){});
+});
 
 /* ============ Street View + Luna ============ */
 var svEl=document.getElementById('sv'), svFrame=document.getElementById('svFrame');
