@@ -63,8 +63,13 @@
   #arBottom{position:absolute;left:0;right:0;bottom:0;padding:10px 14px calc(12px + env(safe-area-inset-bottom));
     background:linear-gradient(transparent,rgba(0,0,0,.75));color:#fff;z-index:4}
   #arBottom label{color:#dbe4ff}
-  #arMsg{font-size:.95rem;line-height:1.4;margin:0 0 8px}
-  #arBottom input[type=range]{height:36px}
+  #arMsg{font-size:.85rem;line-height:1.3;margin:0 0 6px}
+  #arCalPanel{display:none;background:rgba(10,16,36,.88);border:1px solid rgba(255,255,255,.25);
+    border-radius:14px;padding:8px 12px 10px;margin-top:8px}
+  #arCalPanel.on{display:block}
+  #arCalPanel label{font-size:.9rem}
+  #arCalPanel input[type=range]{height:30px;margin:2px 0 4px}
+  #arCalToggle{margin-left:auto}
 
   /* --- Street View + Luna --- */
   #sv{position:fixed;inset:0;background:#000;z-index:9998;display:none;overflow:hidden}
@@ -222,12 +227,18 @@
       <button id="arMinus">−10′</button>
       <span id="arClock" style="font-weight:800;font-size:1.2rem">--:--</span>
       <button id="arPlus">+10′</button>
-      <button id="arCalReset">Azzera calibrazione</button>
+      <button id="arCalToggle" aria-expanded="false">⚙️ Calibra</button>
     </div>
-    <label for="arCalX">◀ ▶ Sposta Luna sinistra/destra <small>(se la Luna vera è a sinistra, trascina a sinistra)</small>: <b id="arCalXVal">0°</b></label>
-    <input type="range" id="arCalX" min="-60" max="60" step="1" value="0" aria-label="Sposta Luna sinistra o destra in gradi">
-    <label for="arCalY">▲ ▼ Sposta Luna alto/basso <small>(destra = più in alto, sinistra = più in basso)</small>: <b id="arCalYVal">0°</b></label>
-    <input type="range" id="arCalY" min="-30" max="30" step="1" value="0" aria-label="Sposta Luna in alto o in basso in gradi">
+    <div id="arCalPanel">
+      <label for="arCalX">◀ ▶ Sposta Luna sinistra/destra <small>(se la Luna vera è a sinistra, trascina a sinistra)</small>: <b id="arCalXVal">-11°</b></label>
+      <input type="range" id="arCalX" min="-60" max="60" step="1" value="-11" aria-label="Sposta Luna sinistra o destra in gradi">
+      <label for="arCalY">▲ ▼ Sposta Luna alto/basso <small>(destra = più in alto, sinistra = più in basso)</small>: <b id="arCalYVal">-4°</b></label>
+      <input type="range" id="arCalY" min="-30" max="30" step="1" value="-4" aria-label="Sposta Luna in alto o in basso in gradi">
+      <div class="row">
+        <button id="arCalReset">Azzera calibrazione</button>
+        <button id="arCalDone">Fatto</button>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -532,10 +543,15 @@ var heading=null;      // direzione bussola del telefono (gradi, 0=Nord)
 var camAlt=0;          // inclinazione fotocamera: 0=orizzonte, + verso l'alto
 // Calibrazione diretta del marcatore: calibX<0 sposta la Luna a sinistra,
 // calibX>0 a destra; calibY>0 la sposta in alto, calibY<0 in basso.
-var calibX=0, calibY=0;
+// Predefiniti dalla prova sul campo di Dario (22/12/2026): Luna vera più a
+// sinistra e più in basso del marcatore. Valgono solo se non c'è nulla di
+// salvato; un valore salvato (anche 0 da "Azzera") ha sempre la precedenza.
+var calibX=-11, calibY=-4;
 try{
-  calibX=parseInt(localStorage.getItem('lunaCalibX')||'0',10)||0;
-  calibY=parseInt(localStorage.getItem('lunaCalibY')||'0',10)||0;
+  var savedX=localStorage.getItem('lunaCalibX');
+  var savedY=localStorage.getItem('lunaCalibY');
+  if(savedX!==null&&!isNaN(parseInt(savedX,10)))calibX=parseInt(savedX,10);
+  if(savedY!==null&&!isNaN(parseInt(savedY,10)))calibY=parseInt(savedY,10);
 }catch(e){}
 function arCalShow(){
   arCalXEl.value=calibX; arCalXVal.textContent=calibX+'°';
@@ -551,8 +567,18 @@ arCalShow();
 arCalXEl.oninput=function(){calibX=+arCalXEl.value; arCalShow(); arCalSave();};
 arCalYEl.oninput=function(){calibY=+arCalYEl.value; arCalShow(); arCalSave();};
 document.getElementById('arCalReset').onclick=function(){
-  calibX=0; calibY=0; arCalShow(); arCalSave();
+  calibX=0; calibY=0; arCalShow(); arCalSave(); // 0,0 salvato esplicitamente
 };
+// Pannello calibrazione nascosto di default: si apre/chiude col pulsante
+// "⚙️ Calibra" (o "Fatto"), così i cursori non coprono la fotocamera.
+var arCalPanel=document.getElementById('arCalPanel');
+var arCalToggle=document.getElementById('arCalToggle');
+function arCalPanelShow(on){
+  arCalPanel.classList.toggle('on',on);
+  arCalToggle.setAttribute('aria-expanded',on?'true':'false');
+}
+arCalToggle.onclick=function(){arCalPanelShow(!arCalPanel.classList.contains('on'));};
+document.getElementById('arCalDone').onclick=function(){arCalPanelShow(false);};
 function onOrient(e){
   if(typeof e.webkitCompassHeading==='number'&&!isNaN(e.webkitCompassHeading)){
     heading=e.webkitCompassHeading;              // iOS Safari
@@ -617,6 +643,7 @@ function openAR(){
     return;
   }
   arOpen=true; arEl.classList.add('on'); arEl.setAttribute('aria-hidden','false');
+  arCalPanelShow(false); // calibrazione nascosta all'apertura
   arMsg.textContent='Punta il telefono verso il soggetto 🏰: la Luna 🌕 è disegnata dove sarà all\'ora scelta nella mappa. Con i pulsanti −10′ / +10′ sposti l\'ora.';
   // Permesso bussola su iOS (va chiesto dal tocco dell'utente)
   if(typeof DeviceOrientationEvent!=='undefined'
