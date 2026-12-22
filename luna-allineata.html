@@ -38,7 +38,8 @@
     text-align:center;border-radius:12px;padding:14px;margin:12px 0;letter-spacing:.05em}
   #badge.on{display:block;animation:pulse 1.2s infinite alternate}
   @keyframes pulse{from{filter:brightness(.9)}to{filter:brightness(1.15)}}
-  #results button{display:block;width:100%;text-align:left;margin:8px 0;font-size:1.05rem}
+  #results button,#invResults button{display:block;width:100%;text-align:left;margin:8px 0;font-size:1.05rem}
+  #invResults button.active{outline:3px solid #e879f9}
   .hint{color:var(--muted);font-size:.92rem;line-height:1.45}
   .pin-ico{border-radius:50%;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.6)}
   a{color:var(--moon)}
@@ -183,6 +184,21 @@
     <button id="btnSearch" class="primary" style="width:100%;font-size:1.15rem">🔎 Cerca allineamento nei prossimi 60 giorni</button>
     <p class="hint">Luna: quasi piena (oltre l'85%), bassa sull'orizzonte (tra −1° e 12°) e allineata con il soggetto. Sole: alba o tramonto allineati con il soggetto, stessa altezza bassa. Tocca un risultato per saltare a quel giorno e ora.</p>
     <div id="results"></div>
+  </div>
+
+  <div class="card" id="invCard">
+    <h2 style="margin:0 0 8px;font-size:1.3rem">🎯 Dove mi metto?</h2>
+    <p class="hint" style="margin-top:0">Metti il <b>soggetto arancione</b> sul monumento, scegli la distanza, l'app disegna la <b>linea dove metterti</b> e ti dice <b>giorno e ora</b> in cui la Luna (o il Sole) sarà proprio dietro al soggetto. Il segnaposto blu del fotografo viene spostato sulla linea: puoi muoverti avanti e indietro lungo la linea per avvicinarti o allontanarti, l'allineamento resta.</p>
+    <div class="row" role="group" aria-label="Corpo celeste per il calcolo inverso" style="margin-bottom:10px">
+      <b>Corpo:</b>
+      <button id="invMoon" class="active">🌕 Luna</button>
+      <button id="invSun">☀️ Sole</button>
+    </div>
+    <label for="invDist">Distanza dal soggetto: <b id="invDistVal">1,00 km</b></label>
+    <input type="range" id="invDist" min="100" max="5000" step="50" value="1000" aria-label="Distanza dal soggetto in metri">
+    <button id="btnInverse" class="primary" style="width:100%;font-size:1.15rem">🎯 Calcola linea e orario</button>
+    <p class="hint">Cerca dal giorno scelto in alto per i 30 giorni successivi, con Luna quasi piena (oltre l'85%) o Sole bassi sull'orizzonte (altezza tra 0° e 12°). Tocca un risultato per vedere linea, posizione e orario sulla mappa. Attenzione: <b>altezze del terreno, colline e ostacoli non sono considerati</b>: la linea è geometrica, verifica sul posto che la visuale sia libera.</p>
+    <div id="invResults"></div>
   </div>
 
   <p class="hint">Consiglio da fotografo: più sei lontano dal soggetto e più usi lo zoom, più la Luna sembrerà enorme dietro al monumento. Arriva sul posto 30 minuti prima: la Luna si muove in fretta!</p>
@@ -456,6 +472,87 @@ document.getElementById('btnSearch').onclick=function(){
   },30);
 };
 
+
+/* ============ Modalità inversa: Dove mi metto? ============ */
+var invLineCase=L.polyline([],{color:'#ffffff',weight:9,opacity:.85}).addTo(map);
+var invLine=L.polyline([],{color:'#e879f9',weight:5,opacity:1}).addTo(map);
+var invBody='moon';
+var invMoonBtn=document.getElementById('invMoon'), invSunBtn=document.getElementById('invSun');
+function setInvBody(b){
+  invBody=b;
+  invMoonBtn.classList.toggle('active',b==='moon');
+  invSunBtn.classList.toggle('active',b==='sun');
+  document.getElementById('invResults').innerHTML='';
+}
+invMoonBtn.onclick=function(){setInvBody('moon');};
+invSunBtn.onclick=function(){setInvBody('sun');};
+var invDistEl=document.getElementById('invDist');
+function invDistLabel(){
+  var d=+invDistEl.value;
+  document.getElementById('invDistVal').textContent=d>=1000?(d/1000).toFixed(2).replace('.',',')+' km':d+' m';
+}
+invDistEl.oninput=invDistLabel; invDistLabel();
+function applyInverse(h,btn){
+  var sub=subMarker.getLatLng();
+  var camPt=destPoint(sub,(h.az+180)%360,h.dist);
+  camMarker.setLatLng(camPt);
+  var pts=[destPoint(sub,(h.az+180)%360,h.dist*1.45),destPoint(sub,h.az,Math.max(300,h.dist*0.45))];
+  invLineCase.setLatLngs(pts); invLine.setLatLngs(pts);
+  setDateTime(h.date); update();
+  map.fitBounds(L.latLngBounds([camPt,sub]).pad(0.25));
+  var box=document.getElementById('invResults');
+  for(var i=0;i<box.children.length;i++)box.children[i].classList.remove('active');
+  if(btn)btn.classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+document.getElementById('btnInverse').onclick=function(){
+  var sub=subMarker.getLatLng();
+  var dist=+invDistEl.value;
+  var box=document.getElementById('invResults');
+  box.innerHTML='<p class="hint">Sto calcolando linea e orari…</p>';
+  setTimeout(function(){
+    var start=selectedDate(); start.setHours(0,0,0,0);
+    var stepMs=2*60*1000, end=start.getTime()+31*24*3600*1000;
+    var hits=[], best=null;
+    for(var t=start.getTime();t<end;t+=stepMs){
+      var d=new Date(t);
+      var m=invBody==='sun'?sunAt(d,sub.lat,sub.lng):moonAt(d,sub.lat,sub.lng);
+      var ok=m.alt>=0&&m.alt<=12&&(invBody==='sun'||m.ill>85);
+      if(ok){
+        // momento migliore del passaggio: altezza vicina a 4° (bassa ma già visibile)
+        var score=Math.abs(m.alt-4)+(invBody==='sun'?0:(100-m.ill)*0.02);
+        if(!best||score<best.score){
+          var m2=invBody==='sun'?sunAt(new Date(t+10*60*1000),sub.lat,sub.lng)
+                                 :moonAt(new Date(t+10*60*1000),sub.lat,sub.lng);
+          best={date:d,score:score,az:m.az,alt:m.alt,ill:m.ill||0,dist:dist,rising:m2.alt>m.alt};
+        }
+      }else if(best){hits.push(best);best=null;}
+    }
+    if(best)hits.push(best);
+    if(!hits.length){
+      box.innerHTML='<p class="hint">Nessun passaggio trovato in questi 31 giorni (per la Luna serve illuminazione oltre l\'85%). Prova a cambiare giorno di partenza.</p>';
+      return;
+    }
+    box.innerHTML='';
+    var giorni=['domenica','lunedì','martedì','mercoledì','giovedì','venerdì','sabato'];
+    var firstBtn=null, firstRising=null, firstRisingBtn=null;
+    hits.forEach(function(h){
+      var camBrg=(h.az+180)%360;
+      var b=document.createElement('button');
+      b.textContent=(invBody==='sun'?'☀️ ':'🌕 ')+giorni[h.date.getDay()]+' '+h.date.getDate()+'/'+(h.date.getMonth()+1)+'/'+h.date.getFullYear()
+        +' alle '+fmtTime(h.date)+' ('+(h.rising?'sorgere':'tramonto')+') — mettiti a '+(h.dist>=1000?(h.dist/1000).toFixed(2).replace('.',',')+' km':h.dist+' m')
+        +' dal soggetto verso '+Math.round(camBrg)+'° '+compass(camBrg)
+        +' ('+(invBody==='sun'?'Sole':'Luna '+Math.round(h.ill)+'%')+' azimut '+Math.round(h.az)+'°, altezza '+h.alt.toFixed(1).replace('.',',')+'°)';
+      b.onclick=function(){applyInverse(h,b);};
+      box.appendChild(b);
+      if(!firstBtn)firstBtn=b;
+      if(h.rising&&!firstRising){firstRising=h;firstRisingBtn=b;}
+    });
+    // prima scelta automatica: il primo sorgere (Luna/Sole che salgono dietro al soggetto)
+    if(firstRising)applyInverse(firstRising,firstRisingBtn);
+    else applyInverse(hits[0],firstBtn);
+  },30);
+};
 
 /* ============ Street View + Luna ============ */
 var svEl=document.getElementById('sv'), svFrame=document.getElementById('svFrame');
