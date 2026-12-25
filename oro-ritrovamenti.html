@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Oro & Ritrovamenti">
+<meta name="theme-color" content="#14100a">
+<title>Oro &amp; Ritrovamenti</title>
+<style>
+:root{--bg:#14100a;--card:#211a12;--card2:#2a2116;--gold:#e8b94a;--gold2:#f6d98a;--text:#fff7e6;--muted:#cbbd9d;--line:#4a3a22;--green:#7bd88f;--red:#ff8a7a;--radius:18px}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:radial-gradient(circle at top,#3a2a12,#14100a 55%);color:var(--text);padding:16px 14px 96px}
+h1{font-size:28px;margin:4px 0 2px;color:var(--gold2)}h2{font-size:20px;margin:18px 0 10px}h3{margin:0 0 6px}.sub{color:var(--muted);margin:0 0 14px}
+.totals{display:grid;grid-template-columns:1fr;gap:10px}.total{background:linear-gradient(145deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+.total small{color:var(--muted);text-transform:uppercase;letter-spacing:.06em}.total strong{display:block;font-size:30px;color:var(--gold2);margin-top:4px}.total span{color:var(--muted)}
+@media(min-width:640px){.totals{grid-template-columns:repeat(3,1fr)}}
+.card{background:rgba(33,26,18,.96);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin:12px 0}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);background:#1d160e;border-top:1px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom));z-index:5}
+.tabs button{border:0;background:transparent;color:var(--muted);font-size:15px;padding:10px 4px;border-radius:12px}.tabs button.active{background:var(--gold);color:#211806;font-weight:700}
+button.primary,.btn{background:var(--gold);color:#211806;border:0;border-radius:14px;padding:14px 16px;font-size:17px;font-weight:750;width:100%;margin:8px 0}
+button.secondary{background:transparent;color:var(--gold2);border:1px solid var(--gold);border-radius:14px;padding:12px 14px;font-size:16px;width:100%;margin:6px 0}
+button.small{width:auto;padding:9px 12px;font-size:14px;margin:4px 4px 0 0}
+label{display:block;color:var(--muted);margin:12px 0 5px}input,select,textarea{width:100%;font-size:17px;padding:13px;border-radius:12px;border:1px solid var(--line);background:#120e09;color:var(--text)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.item{border-top:1px solid var(--line);padding:13px 0}.item:first-child{border-top:0}
+.badge{display:inline-block;padding:3px 9px;border-radius:999px;background:#3a2c16;color:var(--gold2);font-size:13px;margin-right:5px}.sold{color:var(--green)}.muted{color:var(--muted)}.money{color:var(--gold2);font-weight:750}
+img.photo{width:100%;max-height:240px;object-fit:cover;border-radius:14px;margin:8px 0}table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 5px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}
+.hidden{display:none!important}.notice{border:1px solid var(--gold);border-radius:14px;padding:12px;background:#2d2110}.error{color:var(--red)}details{margin-top:10px}summary{color:var(--gold2);font-weight:700;padding:8px 0}
+.check{display:flex;gap:10px;align-items:center;font-size:17px;color:var(--text)}.check input{width:26px;height:26px}
+</style>
+</head>
+<body>
+<header>
+<h1>🥇 Oro &amp; Ritrovamenti</h1>
+<p class="sub">Archivio personale · dati sul tuo Google Sheets</p>
+<div id="demoBanner" class="notice hidden"><strong>MODALITÀ DEMO</strong><br>Questi sono dati di esempio, non vengono salvati sul foglio. <button class="secondary small" id="exitDemo">Esci dalla demo</button></div>
+<section class="totals" aria-label="Totali">
+<div class="total"><small>Guadagno oro venduto</small><strong id="totSold">€ 0</strong><span id="totSoldGrams">0 g venduti</span></div>
+<div class="total"><small>Oro rimanente</small><strong id="totRemainValue">€ 0</strong><span id="totRemainGrams">0 g in mano</span></div>
+<div class="total"><small>Totale assoluto</small><strong id="totAbsolute">€ 0</strong><span>incassato + rimanente</span></div>
+</section>
+<section class="card">
+<h3>Quotazione oro</h3>
+<p id="priceInfo" class="muted">Caricamento quotazione…</p>
+<p id="karatPrices"></p>
+<p class="muted">Il valore stimato usa la media compro oro: quotazione piena meno lo sconto impostato qui sotto. Non è il prezzo dell’oro nuovo e non è una promessa di acquisto.</p>
+<div class="row">
+<div><label for="discount">Sconto compro oro %</label><input id="discount" type="number" min="0" max="60" step="0.5" value="12"></div>
+<div><label for="manualPrice">€/g 24 kt manuale (se serve)</label><input id="manualPrice" type="number" min="0" step="0.01" placeholder="es. 115,50"></div>
+</div>
+<button class="secondary" id="refreshPrice">Aggiorna quotazione</button>
+<p id="syncInfo" class="muted"></p>
+</section>
+</header>
+
+<main>
+<section id="tab-oro">
+<h2>Oro</h2>
+<button class="primary" id="newGold">＋ Nuovo ritrovamento oro</button>
+<form id="goldForm" class="card hidden">
+<input type="hidden" id="gId">
+<div class="row"><div><label>Data ritrovamento</label><input id="gDate" type="date" required></div>
+<div><label>Peso (grammi)</label><input id="gWeight" type="number" min="0.01" step="0.01" required></div></div>
+<label>Luogo</label><input id="gPlace" placeholder="Es. Spiaggia nord" required>
+<button type="button" class="secondary" id="gpsGold">📍 Usa posizione GPS</button>
+<p id="gCoords" class="muted"></p>
+<label>Caratura</label><select id="gKarat"><option>9</option><option>14</option><option selected>18</option><option>22</option><option>24</option></select>
+<label>Foto (resta solo su questo telefono)</label><input id="gPhoto" type="file" accept="image/*">
+<img id="gPhotoPreview" class="photo hidden" alt="Foto ritrovamento">
+<label>Note</label><textarea id="gNotes" rows="2"></textarea>
+<label class="check"><input id="gSold" type="checkbox"> Venduto</label>
+<div id="gSaleFields" class="hidden"><div class="row">
+<div><label>Data vendita</label><input id="gSaleDate" type="date"></div>
+<div><label>Prezzo incassato €</label><input id="gSalePrice" type="number" min="0" step="0.01"></div></div>
+<p class="muted">Prezzo e data li metti tu: da venduto non cambieranno più con la quotazione.</p></div>
+<button class="primary" type="submit">Salva ritrovamento</button>
+<button class="secondary" type="button" id="cancelGold">Annulla</button>
+</form>
+<div class="card"><h3>In mano</h3><div id="goldUnsold"></div></div>
+<div class="card"><h3>Storico vendite oro</h3><div id="goldSold"></div></div>
+</section>
+
+<section id="tab-oggetti" class="hidden">
+<h2>Oggetti</h2>
+<button class="primary" id="newObject">＋ Nuovo oggetto</button>
+<form id="objectForm" class="card hidden">
+<input type="hidden" id="oId">
+<label>Descrizione</label><input id="oDesc" required placeholder="Es. Anello argento">
+<div class="row"><div><label>Materiale</label><select id="oMaterial"><option>Argento</option><option>Acciaio</option><option>Altro</option></select></div>
+<div><label>Peso (g)</label><input id="oWeight" type="number" min="0" step="0.01"></div></div>
+<div class="row"><div><label>Data ritrovamento</label><input id="oDate" type="date"></div>
+<div><label>Luogo</label><input id="oPlace"></div></div>
+<button type="button" class="secondary" id="gpsObject">📍 Usa posizione GPS</button><p id="oCoords" class="muted"></p>
+<label>Foto (solo sul telefono)</label><input id="oPhoto" type="file" accept="image/*"><img id="oPhotoPreview" class="photo hidden" alt="Foto oggetto">
+<div class="row"><div><label>Stato</label><select id="oStatus"><option value="da vendere">Da vendere</option><option value="in vendita">In vendita</option><option value="venduto">Venduto</option></select></div>
+<div><label>Piattaforma</label><input id="oPlatform" placeholder="Es. eBay, Vinted"></div></div>
+<label>Prezzo richiesto €</label><input id="oAsk" type="number" min="0" step="0.01">
+<div id="oSaleFields" class="hidden"><div class="row">
+<div><label>Data vendita</label><input id="oSaleDate" type="date"></div>
+<div><label>Prezzo venduto €</label><input id="oSalePrice" type="number" min="0" step="0.01"></div></div>
+<p class="muted">Da venduto, prezzo e data restano congelati.</p></div>
+<label>Note</label><textarea id="oNotes" rows="2"></textarea>
+<button class="primary" type="submit">Salva oggetto</button>
+<button class="secondary" type="button" id="cancelObject">Annulla</button>
+</form>
+<div class="card"><div id="objectsList"></div></div>
+</section>
+
+<section id="tab-totali" class="hidden">
+<h2>Totali</h2>
+<div class="card"><h3>Per mese</h3><div id="byMonth"></div></div>
+<div class="card"><h3>Per anno</h3><div id="byYear"></div></div>
+<div class="card"><h3>Per luogo</h3><div id="byPlace"></div></div>
+<div class="card"><h3>Oggetti</h3><p id="objectTotals"></p></div>
+</section>
+
+<section id="tab-impostazioni" class="hidden">
+<h2>Impostazioni e archivio</h2>
+<div class="card">
+<label>URL Google Apps Script (incollalo una volta)</label>
+<input id="scriptUrl" inputmode="url" placeholder="https://script.google.com/macros/s/.../exec">
+<button class="primary" id="saveSettings">Salva e sincronizza</button>
+<button class="secondary" id="loadRemote">Ricarica dal foglio Google</button>
+<p class="muted">All’apertura l’app carica dal tuo foglio. A ogni salvataggio scrive subito sul foglio. Se sei offline, salva sul telefono e riprova alla prossima apertura/sincronizzazione.</p>
+</div>
+<div class="card"><h3>Rete di sicurezza CSV</h3>
+<button class="secondary" id="exportGold">Esporta Oro CSV</button>
+<button class="secondary" id="exportObjects">Esporta Oggetti CSV</button>
+<label>Importa CSV (Oro o Oggetti, riconosciuto dall’intestazione)</label>
+<input id="importCsv" type="file" accept=".csv,text/csv">
+</div>
+<div class="card"><h3>Demo</h3><p class="muted">Dati finti per provare l’app. Non toccano archivio reale né foglio Google.</p>
+<button class="secondary" id="startDemo">Mostra dati di esempio</button></div>
+</section>
+</main>
+
+<nav class="tabs">
+<button data-tab="oro" class="active">🥇 Oro</button><button data-tab="oggetti">💍 Oggetti</button><button data-tab="totali">📊 Totali</button><button data-tab="impostazioni">⚙️ Archivio</button>
+</nav>
+
+<script>
+"use strict";
+const TROY=31.1034768, KARATS=[9,14,18,22,24];
+const $=id=>document.getElementById(id);
+const num=v=>{const n=parseFloat(String(v??"").replace(",","."));return Number.isFinite(n)?n:0};
+const eur=v=>new Intl.NumberFormat("it-IT",{style:"currency",currency:"EUR"}).format(num(v));
+const grams=v=>new Intl.NumberFormat("it-IT",{maximumFractionDigits:2}).format(num(v))+" g";
+const today=()=>new Date().toISOString().slice(0,10);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+
+/* Logica pura (testabile) */
+function pricePerGram(price24,karat,discountPct){return num(price24)*(num(karat)/24)*(1-num(discountPct)/100)}
+function goldValue(item,price24,discountPct){return item.venduto?num(item.prezzoVendita):num(item.peso)*pricePerGram(price24,item.caratura,discountPct)}
+function totals(oro,price24,discountPct){
+  let sold=0,soldGrams=0,remain=0,remainGrams=0;
+  for(const x of oro){if(x.venduto){sold+=num(x.prezzoVendita);soldGrams+=num(x.peso)}else{remain+=goldValue(x,price24,discountPct);remainGrams+=num(x.peso)}}
+  return {sold,soldGrams,remain,remainGrams,absolute:sold+remain};
+}
+function groupTotals(oro,price24,discountPct,keyFn){
+  const m=new Map();
+  const get=k=>{if(!m.has(k))m.set(k,{key:k,grams:0,sold:0,remain:0});return m.get(k)};
+  for(const x of oro){
+    const found=get(keyFn(x,"ritrovamento")); found.grams+=num(x.peso);
+    if(x.venduto){get(keyFn(x,"vendita")).sold+=num(x.prezzoVendita)}
+    else{found.remain+=goldValue(x,price24,discountPct)}
+  }
+  return [...m.values()].sort((a,b)=>String(a.key).localeCompare(String(b.key)));
+}
+window.OroLogic={pricePerGram,goldValue,totals,groupTotals,TROY};
+
+let settings=JSON.parse(localStorage.getItem("oroSettings")||"{}");
+settings.discount=settings.discount??12; settings.price24=settings.price24||0; settings.priceAt=settings.priceAt||""; settings.scriptUrl=settings.scriptUrl||"";
+let realData=JSON.parse(localStorage.getItem("oroData")||'{"oro":[],"oggetti":[]}');
+let demo=false, demoData=null;
+const data=()=>demo?demoData:realData;
+let pendingCoords={oro:"",oggetti:""}, pendingPhoto={oro:"",oggetti:""};
+
+function saveLocal(){localStorage.setItem("oroSettings",JSON.stringify(settings)); if(!demo)localStorage.setItem("oroData",JSON.stringify(realData));}
+function setSync(msg,isErr){$("syncInfo").textContent=msg;$("syncInfo").className=isErr?"error":"muted"}
+function stripPhotos(d){return {oro:d.oro.map(({foto,...x})=>x),oggetti:d.oggetti.map(({foto,...x})=>x)}}
+
+async function syncToSheet(){
+  saveLocal();
+  if(demo){setSync("Demo: niente viene salvato sul foglio.");return}
+  if(!settings.scriptUrl){setSync("Archivio Google non collegato: dati salvati su questo telefono. Incolla l’URL in Archivio per la sincronizzazione automatica.");return}
+  try{
+    setSync("Salvataggio sul foglio Google…");
+    const r=await fetch(settings.scriptUrl,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"save",data:stripPhotos(realData)})});
+    const j=await r.json(); if(!j.ok)throw new Error(j.error||"Errore foglio");
+    localStorage.removeItem("oroPendingSync"); setSync("✅ Salvato sul tuo foglio Google "+new Date().toLocaleTimeString("it-IT"));
+  }catch(e){localStorage.setItem("oroPendingSync","1");setSync("⚠️ Non sono riuscito a scrivere sul foglio: dati al sicuro sul telefono, riprovo alla prossima sincronizzazione.",true)}
+}
+async function loadFromSheet(){
+  if(demo||!settings.scriptUrl)return;
+  if(localStorage.getItem("oroPendingSync")){await syncToSheet();return}
+  try{
+    setSync("Caricamento dal foglio Google…");
+    const r=await fetch(settings.scriptUrl+(settings.scriptUrl.includes("?")?"&":"?")+"action=load");
+    const j=await r.json(); if(!j.ok)throw new Error(j.error||"Errore foglio");
+    const localPhotos={}; [...realData.oro,...realData.oggetti].forEach(x=>{if(x.foto)localPhotos[x.id]=x.foto});
+    const merge=(local,remote)=>{const m=new Map();(remote||[]).forEach(x=>m.set(x.id,x));(local||[]).forEach(x=>m.set(x.id,x));return [...m.values()]};
+    realData={oro:merge(realData.oro,j.data.oro),oggetti:merge(realData.oggetti,j.data.oggetti)};
+    [...realData.oro,...realData.oggetti].forEach(x=>{if(localPhotos[x.id])x.foto=localPhotos[x.id]});
+    saveLocal(); render();
+    if(localStorage.getItem("oroPendingSync")){await syncToSheet()}else setSync("✅ Dati caricati dal tuo foglio Google.");
+  }catch(e){setSync("⚠️ Foglio Google non raggiungibile: mostro i dati salvati sul telefono.",true)}
+}
+async function fetchPrice(){
+  const manual=num($("manualPrice").value);
+  if(manual>0){settings.price24=manual;settings.priceAt="manuale "+new Date().toLocaleString("it-IT");saveLocal();render();return}
+  try{
+    const r=await fetch("https://api.gold-api.com/price/XAU/EUR",{cache:"no-store"});
+    const j=await r.json(); const oz=num(j.price); if(!(oz>0))throw new Error("prezzo non valido");
+    settings.price24=oz/TROY; settings.priceAt=new Date(j.updatedAt||Date.now()).toLocaleString("it-IT"); saveLocal();
+  }catch(e){/* resta ultimo valore salvato */}
+  render();
+}
+
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function itemGold(x){
+  const val=goldValue(x,settings.price24,settings.discount);
+  const per=x.venduto&&num(x.peso)?num(x.prezzoVendita)/num(x.peso):pricePerGram(settings.price24,x.caratura,settings.discount);
+  return `<div class="item">${x.foto?`<img class="photo" src="${x.foto}" alt="">`:""}
+  <h3>${esc(x.luogo)} <span class="badge">${esc(x.caratura)} kt</span>${x.venduto?'<span class="badge sold">venduto</span>':""}</h3>
+  <div>${esc(x.data)} · ${grams(x.peso)} · <span class="money">${eur(val)}</span> <span class="muted">(${eur(per)}/g${x.venduto?" realizzato":" stimato compro oro"})</span></div>
+  ${x.venduto?`<div class="muted">Venduto il ${esc(x.dataVendita)} a ${eur(x.prezzoVendita)} — prezzo congelato</div>`:""}
+  ${x.coordinate?`<div class="muted">📍 ${esc(x.coordinate)}</div>`:""}${x.note?`<div class="muted">${esc(x.note)}</div>`:""}
+  <button class="secondary small" onclick="editGold('${x.id}')">Modifica</button>
+  <button class="secondary small" onclick="deleteGold('${x.id}')">Elimina</button></div>`;
+}
+function itemObject(x){
+  return `<div class="item">${x.foto?`<img class="photo" src="${x.foto}" alt="">`:""}
+  <h3>${esc(x.descrizione)} <span class="badge">${esc(x.materiale)}</span><span class="badge">${esc(x.stato)}</span></h3>
+  <div class="muted">${esc(x.data||"")} ${esc(x.luogo||"")} ${x.peso?"· "+grams(x.peso):""} ${x.piattaforma?"· "+esc(x.piattaforma):""}</div>
+  ${x.stato==="venduto"?`<div class="money">Venduto ${esc(x.dataVendita)} a ${eur(x.prezzoVendita)} — congelato</div>`:`<div>Prezzo richiesto: <span class="money">${eur(x.prezzoRichiesto)}</span></div>`}
+  ${x.coordinate?`<div class="muted">📍 ${esc(x.coordinate)}</div>`:""}${x.note?`<div class="muted">${esc(x.note)}</div>`:""}
+  <button class="secondary small" onclick="editObject('${x.id}')">Modifica</button>
+  <button class="secondary small" onclick="deleteObject('${x.id}')">Elimina</button></div>`;
+}
+function table(rows){
+  if(!rows.length)return '<p class="muted">Nessun dato.</p>';
+  return `<table><tr><th>Gruppo</th><th>Grammi</th><th>Incassato</th><th>Rimanente</th></tr>${rows.map(r=>`<tr><td>${esc(r.key)}</td><td>${grams(r.grams)}</td><td>${eur(r.sold)}</td><td>${eur(r.remain)}</td></tr>`).join("")}</table>`;
+}
+function render(){
+  const d=data(),t=totals(d.oro,settings.price24,settings.discount);
+  $("totSold").textContent=eur(t.sold);$("totSoldGrams").textContent=grams(t.soldGrams)+" venduti";
+  $("totRemainValue").textContent=eur(t.remain);$("totRemainGrams").textContent=grams(t.remainGrams)+" in mano";
+  $("totAbsolute").textContent=eur(t.absolute);
+  $("discount").value=settings.discount;
+  $("priceInfo").innerHTML=settings.price24?`Quotazione 24 kt: <strong>${eur(settings.price24)}/g</strong> · aggiornata ${esc(settings.priceAt)} · sconto compro oro ${settings.discount}%`:"Quotazione non disponibile: inserisci €/g 24 kt manuale.";
+  $("karatPrices").innerHTML=KARATS.map(k=>`<span class="badge">${k} kt ${eur(pricePerGram(settings.price24,k,settings.discount))}/g</span>`).join("");
+  const unsold=d.oro.filter(x=>!x.venduto),sold=d.oro.filter(x=>x.venduto);
+  $("goldUnsold").innerHTML=unsold.length?unsold.map(itemGold).join(""):'<p class="muted">Nessun oro in mano.</p>';
+  $("goldSold").innerHTML=sold.length?sold.map(itemGold).join(""):'<p class="muted">Nessuna vendita registrata.</p>';
+  $("objectsList").innerHTML=d.oggetti.length?d.oggetti.map(itemObject).join(""):'<p class="muted">Nessun oggetto.</p>';
+  $("byMonth").innerHTML=table(groupTotals(d.oro,settings.price24,settings.discount,(x,kind)=>(kind==="vendita"?x.dataVendita:x.data||"").slice(0,7)||"Senza data"));
+  $("byYear").innerHTML=table(groupTotals(d.oro,settings.price24,settings.discount,(x,kind)=>(kind==="vendita"?x.dataVendita:x.data||"").slice(0,4)||"Senza data"));
+  $("byPlace").innerHTML=table(groupTotals(d.oro,settings.price24,settings.discount,x=>x.luogo||"Senza luogo"));
+  const oSold=d.oggetti.filter(x=>x.stato==="venduto").reduce((s,x)=>s+num(x.prezzoVendita),0);
+  const oAsk=d.oggetti.filter(x=>x.stato!=="venduto").reduce((s,x)=>s+num(x.prezzoRichiesto),0);
+  $("objectTotals").innerHTML=`Incassato oggetti: <strong>${eur(oSold)}</strong><br>Prezzo richiesto oggetti non venduti: <strong>${eur(oAsk)}</strong>`;
+  $("demoBanner").classList.toggle("hidden",!demo);
+  $("scriptUrl").value=settings.scriptUrl||"";
+}
+
+/* Form oro */
+function resetGold(){ $("goldForm").reset();$("gId").value="";$("gDate").value=today();$("gSaleFields").classList.add("hidden");$("gPhotoPreview").classList.add("hidden");$("gCoords").textContent="";pendingCoords.oro="";pendingPhoto.oro=""; }
+$("newGold").onclick=()=>{resetGold();$("goldForm").classList.remove("hidden");window.scrollTo(0,$("goldForm").offsetTop)};
+$("cancelGold").onclick=()=>$("goldForm").classList.add("hidden");
+$("gSold").onchange=e=>{$("gSaleFields").classList.toggle("hidden",!e.target.checked);if(e.target.checked&&!$("gSaleDate").value)$("gSaleDate").value=today()};
+window.editGold=id=>{const x=data().oro.find(a=>a.id===id);if(!x)return;resetGold();$("goldForm").classList.remove("hidden");
+ $("gId").value=x.id;$("gDate").value=x.data;$("gWeight").value=x.peso;$("gPlace").value=x.luogo;$("gKarat").value=x.caratura;$("gNotes").value=x.note||"";
+ pendingCoords.oro=x.coordinate||"";$("gCoords").textContent=x.coordinate?"📍 "+x.coordinate:"";pendingPhoto.oro=x.foto||"";
+ if(x.foto){$("gPhotoPreview").src=x.foto;$("gPhotoPreview").classList.remove("hidden")}
+ $("gSold").checked=!!x.venduto;$("gSaleFields").classList.toggle("hidden",!x.venduto);$("gSaleDate").value=x.dataVendita||"";$("gSalePrice").value=x.prezzoVendita||"";};
+window.deleteGold=async id=>{if(!confirm("Eliminare questo ritrovamento?"))return;data().oro=data().oro.filter(x=>x.id!==id);render();await syncToSheet()};
+$("goldForm").onsubmit=async e=>{e.preventDefault();
+ const sold=$("gSold").checked;
+ if(sold&&(!$("gSaleDate").value||num($("gSalePrice").value)<=0)){alert("Per il venduto servono data vendita e prezzo incassato.");return}
+ const x={id:$("gId").value||uid(),data:$("gDate").value,luogo:$("gPlace").value.trim(),coordinate:pendingCoords.oro,peso:num($("gWeight").value),caratura:num($("gKarat").value),note:$("gNotes").value.trim(),venduto:sold,dataVendita:sold?$("gSaleDate").value:"",prezzoVendita:sold?num($("gSalePrice").value):"",foto:pendingPhoto.oro};
+ const i=data().oro.findIndex(a=>a.id===x.id); if(i>=0)data().oro[i]=x;else data().oro.unshift(x);
+ $("goldForm").classList.add("hidden");render();await syncToSheet();};
+
+/* Form oggetti */
+function resetObject(){$("objectForm").reset();$("oId").value="";$("oDate").value=today();$("oSaleFields").classList.add("hidden");$("oPhotoPreview").classList.add("hidden");$("oCoords").textContent="";pendingCoords.oggetti="";pendingPhoto.oggetti=""}
+$("newObject").onclick=()=>{resetObject();$("objectForm").classList.remove("hidden")};
+$("cancelObject").onclick=()=>$("objectForm").classList.add("hidden");
+$("oStatus").onchange=e=>{$("oSaleFields").classList.toggle("hidden",e.target.value!=="venduto");if(e.target.value==="venduto"&&!$("oSaleDate").value)$("oSaleDate").value=today()};
+window.editObject=id=>{const x=data().oggetti.find(a=>a.id===id);if(!x)return;resetObject();$("objectForm").classList.remove("hidden");
+ $("oId").value=x.id;$("oDesc").value=x.descrizione;$("oMaterial").value=x.materiale;$("oWeight").value=x.peso||"";$("oDate").value=x.data||"";$("oPlace").value=x.luogo||"";
+ $("oStatus").value=x.stato;$("oPlatform").value=x.piattaforma||"";$("oAsk").value=x.prezzoRichiesto||"";$("oNotes").value=x.note||"";
+ pendingCoords.oggetti=x.coordinate||"";$("oCoords").textContent=x.coordinate?"📍 "+x.coordinate:"";pendingPhoto.oggetti=x.foto||"";
+ if(x.foto){$("oPhotoPreview").src=x.foto;$("oPhotoPreview").classList.remove("hidden")}
+ $("oSaleFields").classList.toggle("hidden",x.stato!=="venduto");$("oSaleDate").value=x.dataVendita||"";$("oSalePrice").value=x.prezzoVendita||"";};
+window.deleteObject=async id=>{if(!confirm("Eliminare questo oggetto?"))return;data().oggetti=data().oggetti.filter(x=>x.id!==id);render();await syncToSheet()};
+$("objectForm").onsubmit=async e=>{e.preventDefault();const st=$("oStatus").value;
+ if(st==="venduto"&&(!$("oSaleDate").value||num($("oSalePrice").value)<=0)){alert("Per il venduto servono data vendita e prezzo venduto.");return}
+ const x={id:$("oId").value||uid(),descrizione:$("oDesc").value.trim(),materiale:$("oMaterial").value,peso:num($("oWeight").value),data:$("oDate").value,luogo:$("oPlace").value.trim(),coordinate:pendingCoords.oggetti,stato:st,piattaforma:$("oPlatform").value.trim(),prezzoRichiesto:num($("oAsk").value),dataVendita:st==="venduto"?$("oSaleDate").value:"",prezzoVendita:st==="venduto"?num($("oSalePrice").value):"",note:$("oNotes").value.trim(),foto:pendingPhoto.oggetti};
+ const i=data().oggetti.findIndex(a=>a.id===x.id);if(i>=0)data().oggetti[i]=x;else data().oggetti.unshift(x);
+ $("objectForm").classList.add("hidden");render();await syncToSheet();};
+
+/* GPS e foto */
+function gps(kind){if(!navigator.geolocation){alert("GPS non disponibile su questo telefono.");return}
+ navigator.geolocation.getCurrentPosition(p=>{const c=p.coords.latitude.toFixed(6)+", "+p.coords.longitude.toFixed(6);pendingCoords[kind]=c;
+ $(kind==="oro"?"gCoords":"oCoords").textContent="📍 "+c;},()=>alert("Posizione non autorizzata: puoi scrivere il luogo a mano."),{enableHighAccuracy:true,timeout:10000});}
+$("gpsGold").onclick=()=>gps("oro");$("gpsObject").onclick=()=>gps("oggetti");
+function photo(input,kind,preview){input.onchange=()=>{const f=input.files[0];if(!f)return;const img=new Image();
+ img.onload=()=>{const scale=Math.min(1,800/Math.max(img.width,img.height));const c=document.createElement("canvas");c.width=img.width*scale;c.height=img.height*scale;
+ c.getContext("2d").drawImage(img,0,0,c.width,c.height);pendingPhoto[kind]=c.toDataURL("image/jpeg",.82);preview.src=pendingPhoto[kind];preview.classList.remove("hidden")};
+ img.src=URL.createObjectURL(f)}}
+photo($("gPhoto"),"oro",$("gPhotoPreview"));photo($("oPhoto"),"oggetti",$("oPhotoPreview"));
+
+/* Schede, impostazioni, CSV, demo */
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("active",x===b));
+ ["oro","oggetti","totali","impostazioni"].forEach(t=>$("tab-"+t).classList.toggle("hidden",t!==b.dataset.tab));window.scrollTo(0,0)});
+$("discount").onchange=()=>{settings.discount=Math.min(60,Math.max(0,num($("discount").value)));saveLocal();render()};
+$("refreshPrice").onclick=fetchPrice;
+$("saveSettings").onclick=async()=>{settings.scriptUrl=$("scriptUrl").value.trim();saveLocal();await loadFromSheet();await syncToSheet()};
+$("loadRemote").onclick=loadFromSheet;
+function download(name,text){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+text],{type:"text/csv;charset=utf-8"}));a.download=name;a.click()}
+const csvCell=v=>`"${String(v??"").replace(/"/g,'""')}"`;
+function toCsv(rows,cols){return [cols.join(";"),...rows.map(r=>cols.map(c=>csvCell(r[c])).join(";"))].join("\n")}
+$("exportGold").onclick=()=>download("oro-ritrovamenti.csv",toCsv(stripPhotos(data()).oro,["id","data","luogo","coordinate","peso","caratura","venduto","dataVendita","prezzoVendita","note"]));
+$("exportObjects").onclick=()=>download("oggetti-ritrovamenti.csv",toCsv(stripPhotos(data()).oggetti,["id","descrizione","materiale","peso","data","luogo","coordinate","stato","piattaforma","prezzoRichiesto","dataVendita","prezzoVendita","note"]));
+$("importCsv").onchange=async()=>{const f=$("importCsv").files[0];if(!f)return;const text=await f.text();
+ const lines=text.trim().split(/\r?\n/);const head=lines[0].split(";").map(x=>x.replace(/^"|"$/g,""));
+ const rows=lines.slice(1).filter(Boolean).map(line=>{const cells=line.match(/("(?:[^"]|"")*"|[^;]*)/g).filter((_,i)=>i%2===0).map(x=>x.replace(/^"|"$/g,"").replace(/""/g,'"'));const o={};head.forEach((h,i)=>o[h]=cells[i]||"");return o});
+ if(head.includes("caratura")){data().oro=rows.map(r=>({...r,peso:num(r.peso),caratura:num(r.caratura),venduto:String(r.venduto)==="true",prezzoVendita:num(r.prezzoVendita)}))}
+ else if(head.includes("descrizione")){data().oggetti=rows.map(r=>({...r,peso:num(r.peso),prezzoRichiesto:num(r.prezzoRichiesto),prezzoVendita:num(r.prezzoVendita)}))}
+ else{alert("CSV non riconosciuto.");return}
+ render();await syncToSheet();alert("Import completato.")};
+$("startDemo").onclick=()=>{demo=true;demoData={oro:[
+ {id:"demo1",data:today(),luogo:"Spiaggia DEMO",coordinate:"",peso:4.2,caratura:18,venduto:false,dataVendita:"",prezzoVendita:"",note:"Esempio"},
+ {id:"demo2",data:"2026-07-15",luogo:"Spiaggia DEMO",coordinate:"",peso:7.5,caratura:18,venduto:true,dataVendita:"2026-08-02",prezzoVendita:520,note:"Esempio venduto"}],
+ oggetti:[{id:"demo3",descrizione:"Anello argento DEMO",materiale:"Argento",peso:6,data:today(),luogo:"Spiaggia DEMO",coordinate:"",stato:"in vendita",piattaforma:"Vinted",prezzoRichiesto:45,dataVendita:"",prezzoVendita:"",note:"Esempio"}]};
+ render();setSync("Modalità demo: dati di esempio, non salvati.")};
+$("exitDemo").onclick=()=>{demo=false;demoData=null;render();setSync("Tornato ai dati reali.")};
+
+render(); fetchPrice(); loadFromSheet();
+</script>
+</body>
+</html>
