@@ -417,10 +417,51 @@ function compass(deg){
   var dirs=['N','NE','E','SE','S','SO','O','NO'];
   return dirs[Math.round(deg/45)%8];
 }
+/* Posizione Luna con le perturbazioni principali (Meeus, termini maggiori).
+   SunCalc 1.9.0 usa solo il termine principale 6,289°·sin(M'): il 26/12/2026
+   a Civitanova mancavano ~+1,5° di longitudine (evectione ecc.) e il sorgere
+   risultava ~13 minuti in anticipo (19:25 invece di ~19:38).
+   Altezza geometrica, senza rifrazione: mai Luna "visibile" sotto l'orizzonte. */
 function moonAt(date,lat,lng){
-  var p=SunCalc.getMoonPosition(date,lat,lng);
+  var d=date.valueOf()/86400000-0.5+2440588-2451545; /* giorni da J2000 */
+  var T=d/36525;
+  var Lp=218.3164477+481267.88123421*T;   /* longitudine media */
+  var D=297.8501921+445267.1114034*T;     /* elongazione media */
+  var M=357.5291092+35900.0502909*T;      /* anomalia media Sole */
+  var Mp=134.9633964+477198.8675055*T;    /* anomalia media Luna */
+  var F=93.2720950+483202.0175233*T;      /* argomento di latitudine */
+  function s(x){return Math.sin(x*D2R);}
+  var lon=Lp+6.289*s(Mp)+1.274*s(2*D-Mp)+0.658*s(2*D)-0.186*s(M)-0.059*s(2*Mp)
+    -0.057*s(2*D-M-Mp)+0.053*s(2*D+Mp)+0.046*s(2*D-M)+0.041*s(Mp-F)
+    -0.035*s(D)-0.031*s(M+Mp)-0.015*s(2*F-2*D)+0.011*s(Mp-4*D);
+  var blat=5.128*s(F)+0.281*s(Mp+F)+0.278*s(Mp-F)+0.173*s(2*D-F);
+  var ecl=23.4397*D2R, lo=lon*D2R, la=blat*D2R;
+  var ra=Math.atan2(Math.sin(lo)*Math.cos(ecl)-Math.tan(la)*Math.sin(ecl),Math.cos(lo));
+  var dec=Math.asin(Math.sin(la)*Math.cos(ecl)+Math.cos(la)*Math.sin(ecl)*Math.sin(lo));
+  var lw=-lng*D2R, phi=lat*D2R;
+  var H=(280.16+360.9856235*d)*D2R-lw-ra;  /* angolo orario */
+  var alt=Math.asin(Math.sin(phi)*Math.sin(dec)+Math.cos(phi)*Math.cos(dec)*Math.cos(H));
+  var az=Math.atan2(Math.sin(H),Math.cos(H)*Math.sin(phi)-Math.tan(dec)*Math.cos(phi));
   var ill=SunCalc.getMoonIllumination(date);
-  return {az:(p.azimuth*R2D+180)%360, alt:p.altitude*R2D, ill:ill.fraction*100};
+  return {az:(az*R2D+180)%360, alt:alt*R2D, ill:ill.fraction*100};
+}
+/* Sorgere/tramonto Luna dal nostro moonAt (centro a 0°), non da SunCalc. */
+var moonTimesCache={};
+function moonTimes(date,lat,lng){
+  var key=date.getFullYear()+'-'+date.getMonth()+'-'+date.getDate()+'|'+lat.toFixed(3)+'|'+lng.toFixed(3);
+  if(moonTimesCache[key])return moonTimesCache[key];
+  var base=new Date(date.getFullYear(),date.getMonth(),date.getDate());
+  var rise=null,set=null,prev=null;
+  for(var min=0;min<=1440;min++){
+    var t=new Date(base.getTime()+min*60000);
+    var a=moonAt(t,lat,lng).alt;
+    if(prev!==null&&prev<0&&a>=0&&!rise)rise=t;
+    if(prev!==null&&prev>=0&&a<0&&!set)set=t;
+    prev=a;
+  }
+  var out={rise:rise,set:set};
+  moonTimesCache[key]=out;
+  return out;
 }
 function sunAt(date,lat,lng){
   var p=SunCalc.getPosition(date,lat,lng);
@@ -444,7 +485,7 @@ function update(){
   var needAlt=Math.atan2(subH-camH,dist)*R2D;
   var date=selectedDate();
   var m=moonAt(date,cam.lat,cam.lng);
-  var times=SunCalc.getMoonTimes(date,cam.lat,cam.lng);
+  var times=moonTimes(date,cam.lat,cam.lng);
   var sun=sunAt(date,cam.lat,cam.lng);
   var sunTimes=SunCalc.getTimes(date,cam.lat,cam.lng);
   var diff=angDiff(m.az,brg);
@@ -480,7 +521,7 @@ function update(){
 
 document.getElementById('btnMoonrise').onclick=function(){
   var cam=camMarker.getLatLng(), d=selectedDate();
-  var t=SunCalc.getMoonTimes(d,cam.lat,cam.lng);
+  var t=moonTimes(d,cam.lat,cam.lng);
   if(t.rise){setDateTime(t.rise);update();}
   else alert('In questo giorno la Luna non sorge (o sorge il giorno dopo). Prova il giorno successivo.');
 };
@@ -520,7 +561,7 @@ document.getElementById('btnSearch').onclick=function(){
       var d=new Date(t);
       var m=searchBody==='sun'?sunAt(d,cam.lat,cam.lng):moonAt(d,cam.lat,cam.lng);
       var diff=angDiff(m.az,brg);
-      var ok=m.alt>=-1&&m.alt<=12&&diff<=1.5&&(searchBody==='sun'||m.ill>85);
+      var ok=m.alt>=0&&m.alt<=12&&diff<=1.5&&(searchBody==='sun'||m.ill>85);
       if(ok){
         var score=diff+Math.abs(m.alt-3)*0.08+(searchBody==='sun'?0:(100-m.ill)*0.01);
         if(!best||score<best.score)best={date:d,score:score,diff:diff,alt:m.alt,ill:m.ill||0};
@@ -828,6 +869,7 @@ function elevPassage(sub){
 }
 /* Istante in [from,to] in cui altezza reale = altezza necessaria (interpolato). */
 function elevCrossing(sub,pass,reqAlt,nearMin){
+  if(reqAlt<0)return null; /* mai proporre Luna/Sole sotto l'orizzonte */
   var prev=null,best=null;
   for(var min=pass.from;min<=pass.to;min++){
     var d=new Date(pass.base.getTime()+min*60000);
@@ -913,7 +955,7 @@ document.getElementById('btnElev').onclick=function(){
       var ground=manualCam!=null?manualCam:elevs[i+1];
       if(ground==null)return;
       var req=elevRequired(subAlt,ground,d);
-      if(req<-0.5||req>25)return;
+      if(req<0||req>25)return; /* mai Luna/Sole sotto l'orizzonte */
       var cross=elevCrossing(sub,pass,req,refMin);
       if(cross)samples.push({dist:d,ground:ground,req:req,date:cross.date,az:cross.az,
                              alt:cross.alt,ill:cross.ill,min:cross.min});
@@ -955,9 +997,15 @@ document.getElementById('btnElev').onclick=function(){
           if(realElevs[i]==null)return;
           h.ground=realElevs[i];
           h.req=elevRequired(subAlt,h.ground,h.dist);
-          var cross=elevCrossing(sub,pass,h.req,h.min);
+          var cross=h.req<0?null:elevCrossing(sub,pass,h.req,h.min);
           if(cross){h.date=cross.date;h.az=cross.az;h.alt=cross.alt;h.ill=cross.ill;h.min=cross.min;}
         });
+        picks=picks.filter(function(h){return h.req>=0&&h.alt>=0;});
+        if(!picks.length){
+          out.textContent='⚠️ Con le quote vere lungo la linea, in questo giorno la '+name
+            +' sarebbe sotto l\'orizzonte all\'altezza necessaria: prova un altro giorno o un altro punto.';
+          return;
+        }
       }
       box.innerHTML='';
       var firstBtn=null, firstPick=null;
