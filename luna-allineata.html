@@ -120,6 +120,12 @@
   #modeSubject.active{background:var(--orange);color:#1a0e00;outline:none}
   #modePhotographer.active{background:var(--blue);color:#fff;outline:none}
   #modeHint{max-width:900px;margin:8px auto 10px;padding:0 14px;font-size:1.05rem;font-weight:700;text-align:center}
+  #riseSetBar{max-width:900px;margin:0 auto 10px;padding:0 14px;display:flex;gap:10px}
+  #riseSetBar .rs{flex:1;background:var(--panel);border:2px solid var(--border);border-radius:14px;padding:10px 12px;text-align:center}
+  #riseSetBar .rs.moon{border-color:var(--moon)}
+  #riseSetBar .rs.sun{border-color:var(--orange)}
+  #riseSetBar .t{font-size:1.35rem;font-weight:900;line-height:1.25}
+  #riseSetBar .l{color:var(--muted);font-size:.9rem;font-weight:700}
   #simBar{position:absolute;left:8px;right:8px;bottom:8px;z-index:1200;display:flex;align-items:center;gap:12px;background:rgba(10,15,35,.88);border:2px solid #e879f9;border-radius:14px;padding:8px 14px;box-shadow:0 4px 18px rgba(0,0,0,.5)}
   #simClock{font-size:2.2rem;font-weight:900;line-height:1;min-width:104px;text-align:center;color:#fff}
   #simTime{flex:1;min-width:0;height:48px;margin:0}
@@ -132,6 +138,11 @@
   <h1>🌕 Luna Allineata</h1>
   <p>O metti il soggetto e l'app ti dice dove andare, o metti il fotografo: sposta la linea del tempo e trova quando la Luna o il Sole sorgono proprio dietro al monumento o al paese.</p>
 </header>
+
+<div id="riseSetBar" aria-label="Orari di sorgere e tramonto di Luna e Sole">
+  <div class="rs moon"><div class="l">🌕 Luna sorge / tramonta</div><div class="t" id="moonRiseSetTop">– / –</div></div>
+  <div class="rs sun"><div class="l">☀️ Sole alba / tramonto</div><div class="t" id="sunRiseSetTop">– / –</div></div>
+</div>
 
 <div id="modeRow" role="group" aria-label="Modalità">
   <button id="modeSubject" class="active">🏰 Metto il soggetto</button>
@@ -506,9 +517,11 @@ function update(){
   document.getElementById('moonIll').textContent=Math.round(m.ill)+'%';
   document.getElementById('diff').textContent=diff.toFixed(1).replace('.',',')+'°';
   document.getElementById('riseSet').textContent=fmtTime(times.rise)+' / '+fmtTime(times.set);
+  document.getElementById('moonRiseSetTop').textContent=fmtTime(times.rise)+' / '+fmtTime(times.set);
   document.getElementById('sunAz').textContent=Math.round(sun.az)+'° '+compass(sun.az);
   document.getElementById('sunAlt').textContent=sun.alt.toFixed(1).replace('.',',')+'°';
   document.getElementById('sunRiseSet').textContent=fmtTime(sunTimes.sunrise)+' / '+fmtTime(sunTimes.sunset);
+  document.getElementById('sunRiseSetTop').textContent=fmtTime(sunTimes.sunrise)+' / '+fmtTime(sunTimes.sunset);
   document.getElementById('badge').classList.toggle('on',!linesCleared&&diff<=1&&m.alt>=0&&m.alt<=10);
   state={moonAz:m.az,moonAlt:m.alt,moonIll:m.ill,sunAz:sun.az,sunAlt:sun.alt,brg:brg,needAlt:needAlt,date:date};
   var simClockEl=document.getElementById('simClock');
